@@ -45,6 +45,12 @@ Reviewer comments on each item that applies; the author fixes or replies before 
 - No special-case branch the general path already covers; functions fit on one screen; one purpose per variable; descriptive names (no `tmp`, `data`).
 - Code adapted from the web or an AI answer carries a provenance comment (source URL).
 - A new implementation of an interface satisfies the documented spec, not just the signature (the compiler checks signatures only).
+- Equality: `toEqual` compares fields, not meaning; objects as `Set`/`Map` keys compare by reference; never mutate an object while it is a key.
+- `reduce` always gets an initial value (an empty array without one throws).
+- No mutating an array, `Set` or `Map` while iterating over it; `filter` into a new one instead.
+- Number precision: no floats for money (integer cents or a decimal library); ids beyond `Number.MAX_SAFE_INTEGER` are `string` or `bigint`.
+- Composition over `extends`: implement an interface and hold collaborators; don't subclass a concrete class.
+- Early return over deep nesting: handle errors and special cases first, keep the main path at the top level.
 - Shared state: no read-check-write in code; the check and the write are one atomic operation where the data lives (conditional update, unique constraint, idempotency key).
 - `await`: no `await` inside a block that must not be interrupted (mark it `// no await here`); after any `await`, re-read and re-check before acting.
 - Handlers: no CPU-heavy synchronous work; GET has no side effects; a POST that changes outside state is never blindly resent; errors return a clean 500 with no stack trace.

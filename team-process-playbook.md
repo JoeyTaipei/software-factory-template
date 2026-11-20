@@ -159,6 +159,12 @@ flowchart LR
 - [ ] 沒有通用邏輯已經處理過的特例分支；函式一個畫面看得完；一個變數只做一件事；名字要能自我說明（不要叫 `tmp`、`data`）
 - [ ] 從網路或 AI 改寫來的程式碼，要加註出處（來源網址）
 - [ ] 實作某個 interface 時，要符合文件寫的行為規格，不能只是型別對得上（compiler 只檢查 signature）
+- [ ] **相等**：`toEqual` 比的是欄位，不是意思（兩個值意思相同、內部表示不同時會誤判，反過來也會）；物件當 `Set`／`Map` 的 key 是比參照，內容一樣的兩個物件是兩個 key；放進 `Set`／`Map` 之後不再修改當 key 的物件（MIT 6.102 Reading 9）
+- [ ] **`reduce`** 一定給初始值：陣列可能是空的時候，沒有初始值會丟錯（Reading 10）
+- [ ] **迭代時不修改**正在走訪的陣列、`Set` 或 `Map`；要刪就先 `filter` 出新的（Reading 10）
+- [ ] **數字精度**：錢不用浮點數（用整數的分，或 decimal 函式庫），`0.1 + 0.2 !== 0.3`；大於 `Number.MAX_SAFE_INTEGER` 的 id 用 `string` 或 `bigint`（Reading 1）
+- [ ] **組合優於 `extends`**：實作 interface、把協作者存成欄位，不繼承具體的 class（子型別必須守住父型別 spec 的每個承諾，很容易破）（Reading 8）
+- [ ] **提早 return**，不寫好幾層巢狀的 `if`；先處理錯誤和特例，主要路徑留在最外層（Reading 3）
 - [ ] **共用狀態**：「先讀、判斷、再寫」改成資料那一端不可分割的操作（條件式更新、unique constraint、idempotency key），不是在程式裡先查再寫
 - [ ] **`await`**：必須連續完成的區塊裡沒有 `await`（加註 `// no await here`）；等待之後重新讀取並重新檢查，不用等待前讀到的值
 - [ ] **Handler**：沒有吃 CPU 的同步工作；GET 沒有副作用；會改外部狀態的 POST 不會被盲目重送；錯誤回乾淨的 500，不帶 stack trace
