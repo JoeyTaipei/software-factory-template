@@ -2,6 +2,8 @@
 
 > 🤖 **Claude Code 版**：`.claude/skills/project-setup/SKILL.md`（給 Claude Code 照著做的精簡指令；這份是給人讀的完整說明）。
 
+> 設計層檢查清單（模組邊界、介面、設計審查、STRIDE、技術債）見 `design-checklist.md`。
+
 > 整理自 CMU 17-313 P1A 練習，以 opencode repo 的實際設定為證據。
 > 每個階段都分三部分：**目的**、**opencode 實際怎麼做**（附 repo 證據），以及**你的專案怎麼套用**。
 > 最後一節列出在 opencode 裡找到的設定陷阱，那是最值得學的部分。
