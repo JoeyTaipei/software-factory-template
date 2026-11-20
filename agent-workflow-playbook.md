@@ -79,6 +79,9 @@
 2. **先研究、先計畫，再寫程式**：session 讀任務、相關程式碼和 spec，用幾行說明要改什麼、怎麼證明。設計上的選擇**一次問一題**，附建議。決定寫進 PR 的 Intent，不只留在聊天裡。設計討論很長時，先 compact，並說明要保留什麼（「保留：決定、檔案、測試計畫」）。
 3. **先寫測試**，有預算：
    - 用最少的測試釘住驗收條件和 Must-never 的點。不寫重述實作的測試，不 mock 自己的程式碼；假物件只用在邊界（外部網站、時鐘、網路）。
+   - **照 spec 切 partition**（MIT 6.102 Reading 2）：每個輸入依 spec 分成互不重疊、合起來完整的幾塊，每塊加上邊界值各至少一個測試；不做所有組合。測試檔開頭一段 `// Testing strategy` 列出 partition，每個測試名稱寫它涵蓋哪一塊（`covers: empty list`、`covers: amount at the limit`）。
+   - **不寫套套邏輯的測試**：期望值用和程式一樣的算法算出來，程式錯它也跟著錯，永遠綠燈。期望值寫死成字面值，或用另一個獨立的方法得到。（Matt Pocock tdd）
+   - **測試裡盡量不用 `as`**：`as` 會讓型別錯的假資料過關。先用完整的型別值；只需要部分欄位時，真的需要才加 `@total-typescript/shoehorn` 的 `fromPartial`。（Matt Pocock migrate-to-shoehorn）
    - 測試 commit 成 `test:` 就繼續，不停下來等 review。只有測試逼出一個屬於 owner 的行為選擇時才停下來問。
    - **修 bug 照 `/diagnosing-bugs`**（不只是測試抓到的 bug，也包括使用者或 production 回報的）：先做出一個會在這個 bug 上變紅的指令（測試、curl、腳本），縮到最小，列 3–5 個可證偽的假設再動手；修好之前不改程式。那個最小重現變成以 bug 命名的 regression test，**自己一個 `test:` commit**，在 fix 之前；修完 grep 同樣的寫法，找類似的 bug，在 PR 裡列出（這次修或開後續任務）。
    - **兩次修正都失敗、而且它們有同一個前提時**：先停。把那個前提寫成一句話，直接測它（找一個前提錯了結果就會不同的觀察），再寫下一個修正。（Lauren Tan，pstack attack-the-premise）
