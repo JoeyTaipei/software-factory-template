@@ -6,4 +6,5 @@ minimumReleaseAge = 259200
 
 [test]
 # Unit tests only; Playwright e2e tests live in e2e/ and run with `bun run test:e2e`.
+# Bare `bun test` scans only src/; `bun run test` adds scripts/ and .claude/hooks/ by path.
 root = "./src"

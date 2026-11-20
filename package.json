@@ -10,7 +10,7 @@
     "lint": "oxlint",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test": "bun test",
+    "test": "bun test ./src ./scripts ./.claude/hooks",
     "test:e2e": "playwright test",
     "check:versions": "bun scripts/check-versions.ts",
     "prepare": "husky"
