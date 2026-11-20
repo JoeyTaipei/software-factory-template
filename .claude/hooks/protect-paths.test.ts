@@ -2,9 +2,9 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmdirSync, rmSync, symlinkSync, unlinkSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { runHook } from "./hook-command"
 import { allowedOutside, decide, inside } from "./protect-paths"
 
-const RUNTIME = Bun.which("node") ?? process.execPath // as .claude/settings.json: node first
 const sandbox = mkdtempSync(path.join(os.tmpdir(), "protect-paths-"))
 const repo = path.join(sandbox, "repo")
 mkdirSync(path.join(repo, ".claude", "worktrees", "task-1"), { recursive: true })
@@ -101,21 +101,16 @@ describe("protect-paths outside the repo", () => {
   })
 })
 
-test("as a process: exit 2 when blocked, ask JSON when asking", async () => {
-  const run = async (file: string) => {
-    const proc = Bun.spawn([RUNTIME, path.join(import.meta.dir, "protect-paths.ts")], {
-      stdin: new TextEncoder().encode(JSON.stringify({ tool_name: "Edit", cwd: repo, tool_input: { file_path: file } })),
-      env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
-      stdout: "pipe",
-      stderr: "pipe",
-    })
-    return { code: await proc.exited, stdout: await new Response(proc.stdout).text() }
-  }
+test("the settings.json command: exit 2 when blocked, ask JSON when asking, silent when allowed", async () => {
+  // Runs against this repo: the command finds the hook through $CLAUDE_PROJECT_DIR.
+  const project = path.resolve(import.meta.dir, "..", "..")
+  const run = (file: string) => runHook("protect-paths.ts", { tool_name: "Edit", cwd: project, tool_input: { file_path: file } })
   expect((await run(".claude/settings.json")).code).toBe(2)
   const asked = await run(".github/workflows/ci.yml")
   expect(asked.code).toBe(0)
   expect(JSON.parse(asked.stdout).hookSpecificOutput.permissionDecision).toBe("ask")
-})
+  expect(await run("src/server.ts")).toMatchObject({ code: 0, stdout: "" })
+}, 60_000)
 
 /** Remove a symlink or Windows junction without touching what it points to. */
 function removeLink(link: string) {

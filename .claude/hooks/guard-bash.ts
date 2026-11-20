@@ -4,7 +4,7 @@
 // wrong in here also exits 2, so the hook fails closed.
 // It matches text, so it is a backstop: the deny rules in .claude/settings.json,
 // branch protection and gitleaks in CI are the main controls.
-// Runs on Node >= 22.18 (TypeScript type stripping) or Bun: no Bun-only APIs.
+// Runs on Node >= 22.6 (with --experimental-strip-types) or Bun: no Bun-only APIs.
 import { readFileSync } from "node:fs"
 
 type Rule = { name: string; why: string; pattern: RegExp }
@@ -66,7 +66,9 @@ export function decide(stdin: string): string | null {
   }
 }
 
-if (import.meta.main) {
+// Run when started as the hook (by file name, so case or symlinks in the path can't
+// make it skip and fail open); importing it from a test runs nothing.
+if (/guard-bash\.ts$/i.test(process.argv[1] ?? "")) {
   const reason = decide(readFileSync(0, "utf8"))
   if (reason) {
     process.stderr.write(`guard-bash: blocked - ${reason}. The owner does this by hand, outside Claude Code.\n`)

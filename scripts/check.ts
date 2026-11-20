@@ -63,7 +63,9 @@ export function steps(argv: string[]): Step[] {
   ]
   if (argv[0] === "--repo-data-only") return [fast[0]!]
   if (argv[0] === "--quick") {
-    const paths = argv.slice(1)
+    // bunfig's test root is ./src, so bun reads a bare "scripts/x.test.ts" as a name
+    // filter inside src/ and finds nothing; a "./" prefix makes it a path.
+    const paths = argv.slice(1).map((p) => (/^(\.{1,2}[\\/]|[\\/]|[A-Za-z]:)/.test(p) ? p : `./${p}`))
     if (!paths.length) throw new Error("--quick needs at least one test path")
     return [...fast, { name: `bun test ${paths.join(" ")}`, run: bun("test", ...paths) }]
   }

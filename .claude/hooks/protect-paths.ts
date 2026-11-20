@@ -5,7 +5,7 @@
 // Every path is resolved first (absolute, `..` collapsed, symlinks followed) and
 // then compared by whole folders, never as a string prefix, so `plans-evil/` is
 // not inside `plans/`. A worktree under .claude/worktrees/<name>/ gets the repo
-// rules measured from its own root. Runs on Node >= 22.18 or Bun.
+// rules measured from its own root. Runs on Node >= 22.6 (strip-types) or Bun.
 import { existsSync, readFileSync, realpathSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -75,7 +75,9 @@ export function decide(payload: any, projectDir = process.env.CLAUDE_PROJECT_DIR
   return { block: `${file} is outside the repo and the allowed folders` }
 }
 
-if (import.meta.main) {
+// Run when started as the hook (by file name, so case or symlinks in the path can't
+// make it skip and fail open); importing it from a test runs nothing.
+if (/protect-paths\.ts$/i.test(process.argv[1] ?? "")) {
   let decision: Decision
   try {
     decision = decide(JSON.parse(readFileSync(0, "utf8")))

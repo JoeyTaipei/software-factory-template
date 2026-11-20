@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import path from "node:path"
 import { check, decide } from "./guard-bash"
+import { runHook } from "./hook-command"
 
-// The hook command prefers node (see .claude/settings.json), so the process tests do too.
-const RUNTIME = Bun.which("node") ?? process.execPath
+// A PATH with bun and sh but no node, to exercise the hook command's fallback.
+const BUN_ONLY_PATH = [path.dirname(process.execPath), path.dirname(Bun.which("sh") ?? "/bin/sh")].join(path.delimiter)
 const SHA = "0123456789abcdef0123456789abcdef01234567"
 
 describe("guard-bash check", () => {
@@ -61,17 +62,17 @@ describe("guard-bash payload", () => {
     expect(decide(stdin)).not.toBeNull()
   })
 
-  test("as a process: exit 2 and a reason on stderr when blocked, exit 0 when allowed", async () => {
-    const run = async (command: string) => {
-      const proc = Bun.spawn([RUNTIME, path.join(import.meta.dir, "guard-bash.ts")], {
-        stdin: new TextEncoder().encode(JSON.stringify({ tool_name: "Bash", tool_input: { command } })),
-        stderr: "pipe",
-      })
-      return { code: await proc.exited, stderr: await new Response(proc.stderr).text() }
-    }
+  test("the settings.json command: exit 2 and a reason when blocked, exit 0 and silent when allowed", async () => {
+    const run = (command: string) => runHook("guard-bash.ts", { tool_name: "Bash", tool_input: { command } })
     const blocked = await run("printenv")
-    expect(blocked.code).toBe(2)
-    expect(blocked.stderr).toContain("environment dump")
+    expect(blocked).toMatchObject({ code: 2, stderr: expect.stringContaining("environment dump") })
+    expect(await run("git status")).toMatchObject({ code: 0, stderr: "" })
+  }, 60_000)
+
+  // Skipped where node sits next to sh (e.g. /usr/bin on Linux): that PATH can't hide it.
+  test.skipIf(Bun.which("node", { PATH: BUN_ONLY_PATH }) !== null)("the bun fallback works when node is missing", async () => {
+    const run = (command: string) => runHook("guard-bash.ts", { tool_name: "Bash", tool_input: { command } }, { PATH: BUN_ONLY_PATH })
+    expect((await run("printenv")).code).toBe(2)
     expect((await run("git status")).code).toBe(0)
-  })
+  }, 120_000)
 })
