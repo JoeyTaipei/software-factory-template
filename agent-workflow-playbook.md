@@ -1,5 +1,6 @@
 # Agent 工作流程手冊（可重複使用）
 
+> 📖 **為什麼這樣設計**（每個檔案給誰看、附圖解）：`agent-kit-explained.md`。
 > 🤖 **Claude Code 版**：`.claude/skills/verify-pr/`、`.claude/skills/quick-check/`、`.claude/agents/pr-reviewer.md`、`scripts/risk.ts`。這份是給人讀的完整說明。
 
 > 整理自 PO Agent 專案（2026 年 10–11 月）實際跑過的流程，以及 Stanford CS146S「Software Factory」一講（Lauren Tan 的三段演講）。客戶與網站相關的部分都已拿掉，只留可以套到任何新專案的做法。
