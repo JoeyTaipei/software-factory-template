@@ -23,6 +23,7 @@ Copy to the new repo's root as CLAUDE.md, fill every <...>, delete lines that do
 - Install: `bun install --frozen-lockfile`
 - Dev server: `bun run dev`
 - PR risk: `bun scripts/risk.ts` (after `git fetch`)
+- Reset test data: `bun run reset` - healthy: "reset: done", exit 0; refuses any non-test target <delete if the project has no local test data>
 
 <!-- Safety floor. Each rule says what enforces it; text covers only what the controls can't see. Loosening one needs a docs/decisions.md entry. -->
 ## Must never

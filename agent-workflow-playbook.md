@@ -144,16 +144,50 @@
 - [ ] **每次 Claude Code 更新後**：各跑一個應被 deny 和應被 allow 的指令，確認權限還照設定運作。
 - [ ] **平行的 PR 常互相衝突的地方**：每個檔案開頭的「updated <日期>」行、spec 的版本號行。不要放這種行，歷史交給 git 和 `docs/decisions.md`。
 
-## 10. 下一步（還沒做，等真的需要時再做）
+## 10. 量工廠：每週的工廠指標
+
+`bun scripts/metrics.ts [週數]`（預設 4 週）用 `gh` 讀已 merge 的 PR，每週印一列：
+
+| 欄位 | 意思 | 希望的走向 |
+|---|---|---|
+| merged | 那週 merge 幾個 PR | 穩定就好，不是越多越好 |
+| median h | PR 從開到 merge 的時間中位數（cycle time） | 下降 |
+| touches/PR | 每個 PR 平均被人碰幾次：留言、review，或沒有 `Co-Authored-By: Claude` 的 commit | 下降 |
+| no-touch | 完全沒有人碰就 merge 的比例 | 上升 |
+| fix PRs | 標題是 `fix:` 的 PR 數，粗略代表事後修補 | 下降 |
+
+- **看趨勢，不看單週**。touches/PR 沒有降，代表糾正還停在文字層，沒有變成檢查（第 3 節）。
+- **刻意不算程式行數和 token**：它們獎勵的是量，不是流程順不順。
+- 「人碰」的定義靠兩件事成立：agent 從不在 PR 上留言或 review（`/verify-pr` 是唯讀的），agent 的 commit 都有 Claude 的 co-author 行。你手動 merge `main` 進 branch 產生的 commit 也會算一次人碰，這是刻意的。
+- 每週跑一次，把表貼進回顧（`WORKING_AGREEMENT.md` 的 Sprint 回顧範本）。腳本對每個 PR 各叫一次 `gh`，PO Agent 4 週 115 個 PR 約 2.5 分鐘，放背景跑。
+- 想自動化時：一個每週的 GitHub Actions `schedule` 跑它並開一個 issue。記得 `schedule` 只是盡力而為（production 手冊階段 11），漏一週不要緊。
+
+（做法參考 Ona 的 Software Factory 公開儀表板和 Warp 的 Warpbench：它們都量 merge 率、cycle time 和自主程度。）
+
+## 11. 讓 agent 自己重置測試環境
+
+目標：agent 在任何時候都能把測試環境變回一個已知狀態，自己跑到底，不必等人幫它清資料。
+
+**約定：一個 `bun run reset` 指令**，寫在專案 `CLAUDE.md` 的 Commands 裡。
+
+1. **分成三支**（OpenInspect 的 setup／start 分法）：`setup` 安裝和建置，只在新 worktree 跑一次；`start` 啟動服務，跑幾次都一樣（idempotent）；`reset` 把資料變回種子資料。
+2. **種子資料 commit 在 repo**（`tests/fixtures/` 的 SQL 或 JSON），reset 從它還原，所以每次結果一樣，而且不含真實資料。
+3. **依技術選最便宜的還原方式**：SQLite 就複製一份乾淨的 `.db` 檔；Postgres 用 template database 或 `docker compose down -v && up -d` 再 migrate、seed；純檔案就刪掉暫存資料夾重建。
+4. **每個 worktree 自己一套**：資料庫名稱和 port 從 branch 名稱算出來，兩個任務 session 不會互相清掉對方的資料（第 6 節 WIP 上限）。
+5. **reset 先檢查目標**：連線字串的 host 不是 `localhost`／`127.0.0.1`，或資料庫名稱不含 `test`，就拒絕並結束，錯誤訊息說為什麼。這一行守的是「agent 把正式資料清掉」，要有一個測試證明它會拒絕。
+6. **Playwright 的 `webServer` 和 e2e 都先跑 reset**，所以 e2e 永遠從同一個起點開始。
+7. **讓 agent 不用問就能跑**：owner 在 `.claude/settings.json` 的 allow 加上 `Bash(bun run reset)`（hooks 和 settings 由 owner 改）。
+
+**不能重置的外部系統**（共用的測試站、一個共用帳號）：agent 沒辦法 reset 別人的系統。改用第 9 節的兩條：絕不平行跑，以及跨 session 的 lock；再加一條，每個測試自己建立、自己清掉它用到的資料（名稱帶唯一前綴），不依賴上一個測試留下的狀態。
+
+## 12. 下一步（還沒做，等真的需要時再做）
 
 和 Software Factory 一講比較後找到的缺口，依值得程度排：
 
-- **Agent 自己能重置的測試環境**：不必等人重置，才能讓 agent 自己驗證到底。
-- **每週從 `gh` 算一次工廠指標**：cycle time、每個 PR 需要人碰幾次、事後修補的 PR 數。不要算程式行數或 token。
 - **把警報變成提案的任務**：失敗的排程工作開出的 issue，自動變成一張待辦卡。
 - **流程規則放在 repo 裡**，不要只放在 Claude 的 memory 檔。
 
-對一個人來說太重、先不做：用 PR 歷史當 benchmark 重播、會自己改工廠的 observer agent、Slack／Linear 進件、每次執行都跑 LLM judge。
+對一個人來說太重、先不做：用 PR 歷史當 benchmark 重播（Warpbench 的做法，一次完整執行要花上千美元；只有在換模型或大改 skills 時，才值得挑 10 個舊 PR 做迷你版）、會自己改工廠的 observer agent、Slack／Linear 進件、每次執行都跑 LLM judge、自架背景 agent 平台（OpenInspect、Warp Factories：Claude Code 的 worktree session 已經涵蓋一個人需要的部分）。
 
 ---
 
