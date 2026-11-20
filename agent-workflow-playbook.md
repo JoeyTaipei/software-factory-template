@@ -128,6 +128,7 @@
 - [ ] **要讓測試變快之前**：先量（`bun test` 每個檔案的時間），找出真正慢的原因再動手。PO Agent 以為是瀏覽器啟動慢，量了才發現是失敗路徑的真實 timeout；真正有效的是平行化（19.5 分 → 約 4 分）。
 - [ ] **會操作真實共用外部系統的測試（一個測試站、一個帳號）絕不平行跑**：用程式強制，不靠文字規則；而且要測「這個防護在真正的 repo 裡有接上」，不只在假專案裡測。（PO Agent PR 136：防護在假專案裡全過，但 repo 裡根本沒註冊，是 second-model review 抓到的。）`bun test` 預設一次跑一個檔案，所以 TS 專案只要別對這些測試開 `test.concurrent`；Python 專案用 pytest-xdist 時，複製 `templates/python/xdist_guard.py` 和它的測試。
 - [ ] **每個用 tuple／allowlist／denylist 表達的安全不變式**：對清單裡每個成員各有一列 table-driven 測試，再加一個測試確認清單本身的成員剛好是預期的那些（刪掉一個成員也會被抓到）。Mutation testing 在 PO Agent 找到兩個 line coverage 看不到的洞，都是這種清單。
+- [ ] **禁用名稱的建置檢查**（例如「某些 API 只能在一個模組裡呼叫」的掃描）：每個禁用名稱各有一個測試，而測試用的名單是另外手寫的一份，和模組裡的名單取聯集；這樣從模組名單刪掉一個名字也會被抓到。
 - [ ] **Equivalent mutant**（改了但行為看不出差別）：記一行「為什麼等價」，不要追。
 - [ ] **外部系統的假物件只放一處**（例如 `src/testing/fakes/`），不要每個測試檔各寫一份。
 - [ ] **型別**：`tsc --noEmit` 開 strict；`@ts-ignore`／`@ts-expect-error` 一定要附原因，新程式碼從 strict 開始。
