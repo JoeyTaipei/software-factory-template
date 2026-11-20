@@ -31,8 +31,8 @@ test("the highest file wins; no files is low", () => {
 })
 
 test("protected files are the owner's to merge", () => {
-  expect(protectedFiles([".claude/hooks/guard-bash.ts", "src/server.ts", ".claude/settings.local.json"])).toEqual([
-    ".claude/hooks/guard-bash.ts",
+  expect(protectedFiles([".claude/hooks/guard-bash.mjs", "src/server.ts", ".claude/settings.local.json"])).toEqual([
+    ".claude/hooks/guard-bash.mjs",
     ".claude/settings.local.json",
   ])
   expect(protectedFiles([".claude/skills/quick-check/SKILL.md"])).toEqual([])

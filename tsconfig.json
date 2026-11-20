@@ -10,6 +10,8 @@
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
     "skipLibCheck": true
   },
   "include": ["src", "scripts", ".claude/hooks"]

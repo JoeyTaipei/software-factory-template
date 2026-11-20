@@ -84,7 +84,7 @@ Merge only if all of these hold; otherwise report and ask the owner:
 gh pr merge $ARGUMENTS --merge --match-head-commit <headRefOid>
 ```
 
-`<headRefOid>` is the full 40-character commit from step 6, so GitHub refuses the merge if anything was pushed after the check. Only that form, as the whole command (nothing before or after it, no `bash -c`): never squash, rebase, `--admin`, `--auto` or `--delete-branch` (`.claude/hooks/guard-bash.ts` blocks every other merge). Then `git pull -q` on `main` if the main checkout is on `main` with no tracked changes, and say "merged" in the report.
+`<headRefOid>` is the full 40-character commit from step 6, so GitHub refuses the merge if anything was pushed after the check. Only that form, as the whole command (nothing before or after it, no `bash -c`): never squash, rebase, `--admin`, `--auto` or `--delete-branch` (`.claude/hooks/guard-bash.mjs` blocks every other merge). Then `git pull -q` on `main` if the main checkout is on `main` with no tracked changes, and say "merged" in the report.
 
 ## 8. Report
 

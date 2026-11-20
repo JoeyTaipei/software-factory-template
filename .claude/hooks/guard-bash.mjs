@@ -4,12 +4,11 @@
 // wrong in here also exits 2, so the hook fails closed.
 // It matches text, so it is a backstop: the deny rules in .claude/settings.json,
 // branch protection and gitleaks in CI are the main controls.
-// Runs on Node >= 22.6 (with --experimental-strip-types) or Bun: no Bun-only APIs.
+// Plain JavaScript (types in JSDoc, checked by tsc) so any Node >= 18 or Bun runs it.
 import { readFileSync } from "node:fs"
 
-type Rule = { name: string; why: string; pattern: RegExp }
-
-const RULES: Rule[] = [
+/** @type {{ name: string, why: string, pattern: RegExp }[]} */
+const RULES = [
   {
     name: "gh pr merge",
     why: "only `gh pr merge <n> --merge --match-head-commit <40-char sha>`, alone, after /verify-pr",
@@ -46,15 +45,15 @@ const ALLOWED_MERGE = /^gh(\.exe)?[ \t]+pr[ \t]+merge[ \t]+\d+[ \t]+--merge[ \t]
 
 const TOOLS = new Set(["Bash", "PowerShell"])
 
-/** Why the command is blocked, or null to let it run. */
-export function check(command: string): string | null {
+/** Why the command is blocked, or null to let it run. @param {string} command @returns {string | null} */
+export function check(command) {
   if (ALLOWED_MERGE.test(command.trim())) return null
   const rule = RULES.find((r) => r.pattern.test(command))
   return rule ? `${rule.name}: ${rule.why}` : null
 }
 
-/** The block message for one hook payload (raw stdin text), or null to allow. */
-export function decide(stdin: string): string | null {
+/** The block message for one hook payload (raw stdin text), or null to allow. @param {string} stdin @returns {string | null} */
+export function decide(stdin) {
   try {
     const payload = JSON.parse(stdin)
     if (!TOOLS.has(payload?.tool_name)) return `unexpected tool ${JSON.stringify(payload?.tool_name)}`
@@ -62,13 +61,13 @@ export function decide(stdin: string): string | null {
     if (typeof command !== "string") return "hook error (no command text), so the command is not run"
     return check(command)
   } catch (error) {
-    return `hook error (${(error as Error).name}), so the command is not run`
+    return `hook error (${error instanceof Error ? error.name : "unknown"}), so the command is not run`
   }
 }
 
 // Run when started as the hook (by file name, so case or symlinks in the path can't
 // make it skip and fail open); importing it from a test runs nothing.
-if (/guard-bash\.ts$/i.test(process.argv[1] ?? "")) {
+if (/guard-bash\.mjs$/i.test(process.argv[1] ?? "")) {
   const reason = decide(readFileSync(0, "utf8"))
   if (reason) {
     process.stderr.write(`guard-bash: blocked - ${reason}. The owner does this by hand, outside Claude Code.\n`)

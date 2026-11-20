@@ -127,7 +127,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if command -v node >/dev/null 2>&1; then node --experimental-strip-types --no-warnings \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-paths.ts\"; else bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-paths.ts\"; fi",
+            "command": "if command -v node >/dev/null 2>&1; then node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-paths.mjs\"; else bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-paths.mjs\"; fi",
             "onFailure": "block"
           }
         ]
@@ -137,7 +137,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if command -v node >/dev/null 2>&1; then node --experimental-strip-types --no-warnings \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.ts\"; else bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.ts\"; fi",
+            "command": "if command -v node >/dev/null 2>&1; then node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"; else bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"; fi",
             "onFailure": "block"
           }
         ]

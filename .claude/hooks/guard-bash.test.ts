@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import path from "node:path"
-import { check, decide } from "./guard-bash"
+import { check, decide } from "./guard-bash.mjs"
 import { runHook } from "./hook-command"
 
 // A PATH with bun and sh but no node, to exercise the hook command's fallback.
@@ -63,7 +63,7 @@ describe("guard-bash payload", () => {
   })
 
   test("the settings.json command: exit 2 and a reason when blocked, exit 0 and silent when allowed", async () => {
-    const run = (command: string) => runHook("guard-bash.ts", { tool_name: "Bash", tool_input: { command } })
+    const run = (command: string) => runHook("guard-bash.mjs", { tool_name: "Bash", tool_input: { command } })
     const blocked = await run("printenv")
     expect(blocked).toMatchObject({ code: 2, stderr: expect.stringContaining("environment dump") })
     expect(await run("git status")).toMatchObject({ code: 0, stderr: "" })
@@ -71,7 +71,7 @@ describe("guard-bash payload", () => {
 
   // Skipped where node sits next to sh (e.g. /usr/bin on Linux): that PATH can't hide it.
   test.skipIf(Bun.which("node", { PATH: BUN_ONLY_PATH }) !== null)("the bun fallback works when node is missing", async () => {
-    const run = (command: string) => runHook("guard-bash.ts", { tool_name: "Bash", tool_input: { command } }, { PATH: BUN_ONLY_PATH })
+    const run = (command: string) => runHook("guard-bash.mjs", { tool_name: "Bash", tool_input: { command } }, { PATH: BUN_ONLY_PATH })
     expect((await run("printenv")).code).toBe(2)
     expect((await run("git status")).code).toBe(0)
   }, 120_000)

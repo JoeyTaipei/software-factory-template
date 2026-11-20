@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmdirSync, rmSync, symlinkSync, unlinkSync } fr
 import os from "node:os"
 import path from "node:path"
 import { runHook } from "./hook-command"
-import { allowedOutside, decide, inside } from "./protect-paths"
+import { allowedOutside, decide, inside } from "./protect-paths.mjs"
 
 const sandbox = mkdtempSync(path.join(os.tmpdir(), "protect-paths-"))
 const repo = path.join(sandbox, "repo")
@@ -16,7 +16,7 @@ describe("protect-paths in the repo", () => {
   test.each([
     ".claude/settings.json",
     ".claude/settings.local.json",
-    ".claude/hooks/guard-bash.ts",
+    ".claude/hooks/guard-bash.mjs",
     ".claude/agents/pr-reviewer.md",
     ".claude/skills/verify-pr/SKILL.md",
     ".claude/skills/../settings.json",
@@ -104,7 +104,7 @@ describe("protect-paths outside the repo", () => {
 test("the settings.json command: exit 2 when blocked, ask JSON when asking, silent when allowed", async () => {
   // Runs against this repo: the command finds the hook through $CLAUDE_PROJECT_DIR.
   const project = path.resolve(import.meta.dir, "..", "..")
-  const run = (file: string) => runHook("protect-paths.ts", { tool_name: "Edit", cwd: project, tool_input: { file_path: file } })
+  const run = (file: string) => runHook("protect-paths.mjs", { tool_name: "Edit", cwd: project, tool_input: { file_path: file } })
   expect((await run(".claude/settings.json")).code).toBe(2)
   const asked = await run(".github/workflows/ci.yml")
   expect(asked.code).toBe(0)

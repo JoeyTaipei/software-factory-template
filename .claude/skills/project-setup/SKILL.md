@@ -30,7 +30,7 @@ All under `/mnt/c/Users/JoeyWu/projects/Template`:
 | `scripts/check.ts` | `bun run check` (= CI): versions, repo data (no `.env`, `logs/`, `private/`, `secrets/`, `*.har`), lint, typecheck, test, build; `--quick <test paths>` |
 | `scripts/risk.ts`, `scripts/risk-paths.json` | PR risk from changed files; the path table (high, medium, protected) is per-project config |
 | `templates/CLAUDE.md`, `docs/decisions.md` | The CLAUDE.md to copy and fill; the decision log stub |
-| `.claude/settings.json`, `.claude/hooks/` | allow/ask/deny (dangerous commands in deny), `guard-bash.ts` and `protect-paths.ts` hooks (node first, else bun; fail closed) |
+| `.claude/settings.json`, `.claude/hooks/` | allow/ask/deny (dangerous commands in deny), `guard-bash.mjs` and `protect-paths.mjs` hooks (node first, else bun; fail closed) |
 | `.claude/skills/verify-pr`, `quick-check`, `.claude/agents/pr-reviewer.md` | Verify and merge a PR; fast inner-loop check; second-model review for high risk |
 | `src/server.ts`, `src/server.test.ts` | Minimal `/health` server and 2 tests so CI has something real to run |
 | `.gitignore`, `.env.example` | Ignore `node_modules dist coverage .env`; document env vars with fake values |

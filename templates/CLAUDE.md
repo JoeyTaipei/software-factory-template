@@ -27,10 +27,10 @@ Copy to the new repo's root as CLAUDE.md, fill every <...>, delete lines that do
 <!-- Safety floor. Each rule says what enforces it; text covers only what the controls can't see. Loosening one needs a docs/decisions.md entry. -->
 ## Must never
 
-1. Push to `main`, force-push, or merge any way except `/verify-pr` (enforced: `.claude/settings.json` deny, `.claude/hooks/guard-bash.ts` pinned merge, branch protection). PRs touching `.claude/hooks/`, `.claude/settings*.json`, `.claude/skills/verify-pr/` or `.github/workflows/` are <owner>'s to merge (`scripts/risk-paths.json` → protected).
-2. Put a secret anywhere: code, config, docs, logs, chat (enforced: `Read(./.env*)` deny, the env-dump block in `guard-bash.ts`, gitleaks in CI). Secrets come from env vars; `.env.example` holds names only.
-3. Commit `.env*`, `private/`, `logs/`, `*.har` or real client data (enforced: `bun run check` repo-data step, `protect-paths.ts`).
-4. Edit `.claude/` except `.claude/skills/` (not `skills/verify-pr/`) (enforced: `protect-paths.ts`). <Owner> changes hooks and settings by hand.
+1. Push to `main`, force-push, or merge any way except `/verify-pr` (enforced: `.claude/settings.json` deny, `.claude/hooks/guard-bash.mjs` pinned merge, branch protection). PRs touching `.claude/hooks/`, `.claude/settings*.json`, `.claude/skills/verify-pr/` or `.github/workflows/` are <owner>'s to merge (`scripts/risk-paths.json` → protected).
+2. Put a secret anywhere: code, config, docs, logs, chat (enforced: `Read(./.env*)` deny, the env-dump block in `guard-bash.mjs`, gitleaks in CI). Secrets come from env vars; `.env.example` holds names only.
+3. Commit `.env*`, `private/`, `logs/`, `*.har` or real client data (enforced: `bun run check` repo-data step, `protect-paths.mjs`).
+4. Edit `.claude/` except `.claude/skills/` (not `skills/verify-pr/`) (enforced: `protect-paths.mjs`). <Owner> changes hooks and settings by hand.
 5. Edit a test or expected result to make it pass. An intended behaviour change changes it in its own `test:` commit with its `docs/decisions.md` entry (checked by `/verify-pr` step 2).
 6. <Project rule, with what enforces it, e.g. "Call the payment API outside `src/payments/client.ts` (enforced: lint rule X)".>
 

@@ -46,8 +46,8 @@
 - **deny**：會刪資料或繞過 review 的動作：`git reset --hard`、`clean`、`restore`、`rebase`、`branch -D`、force push、push 到 `main`、`gh api` 寫入、`rm -rf`、讀 `.env`。
 - ⚠️ **ask 規則在 Desktop 的 auto mode 下不會跳出確認（2026-11-19 在 PO Agent 實測）**，等於直接放行。所以**真正危險的指令一律放 deny，不要放 ask**。
 - `PowerShell` 整個 deny：`guard-bash` 只看 Bash 指令，若允許 PowerShell，等於多一條沒有守衛的路。
-- Hooks 用 node 執行（有裝的話，加 `--experimental-strip-types` 直接跑 `.ts`），沒有才用 bun：2026-11-20 在 Windows 上，bun 1.3.14 每跑一個腳本要約 31 秒，node 只要 0.2 秒。兩者都 fail closed（hook 跑不起來就擋下）。
-- 需要 Node ≥ 22.6 或 bun。兩者都沒有（或 node 太舊）時，這個 repo 裡的每個 Bash 和 Edit 都會被擋下，這是刻意的。
+- Hooks 是純 JavaScript（`.mjs`，型別寫在 JSDoc，`tsc` 會檢查），有 node 就用 node，沒有才用 bun。原因（2026-11-20 實測）：Windows 上 bun 1.3.14 每跑一個腳本要約 31 秒，node 只要 0.2 秒；而 Ubuntu 套件庫的 Node 22 完全不能跑 `.ts`，所以 hook 不能寫成 TypeScript。兩者都 fail closed（hook 跑不起來就擋下）。
+- 需要 Node ≥ 18 或 bun。兩者都沒有時，這個 repo 裡的每個 Bash 和 Edit 都會被擋下，這是刻意的。
 - Hook 只在「以 hook 檔名被執行」時才動作，不靠 `import.meta.main`：Node 22 沒有它，會讓 hook 什麼都不做（fail open）。Hook 的測試直接跑 `settings.json` 裡的那條指令，所以 node 和 bun 兩條路都有測到。
 - 改 `.claude/settings.json` 會**立刻**對正在跑的 session 生效。在沒有 node 也沒有 bun 的機器上建立它，會把自己鎖在外面（2026-11-20 建這個 Template 時就發生過）。
 

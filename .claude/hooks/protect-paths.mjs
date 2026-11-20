@@ -5,20 +5,23 @@
 // Every path is resolved first (absolute, `..` collapsed, symlinks followed) and
 // then compared by whole folders, never as a string prefix, so `plans-evil/` is
 // not inside `plans/`. A worktree under .claude/worktrees/<name>/ gets the repo
-// rules measured from its own root. Runs on Node >= 22.6 (strip-types) or Bun.
+// rules measured from its own root.
+// Plain JavaScript (types in JSDoc, checked by tsc) so any Node >= 18 or Bun runs it.
 import { existsSync, readFileSync, realpathSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-type Decision = { block: string } | { ask: string } | null
+/** @typedef {{ block: string } | { ask: string } | null} Decision */
 
 const BLOCKED_DIRS = new Set(["secrets"])
 const ASK_PREFIXES = [".github/workflows/"]
 
-/** Absolute, `..` collapsed, symlinks followed on the longest existing part. */
-export function resolvePath(raw: string, base: string): string {
+/** Absolute, `..` collapsed, symlinks followed on the longest existing part.
+ * @param {string} raw @param {string} base @returns {string} */
+export function resolvePath(raw, base) {
   let existing = path.resolve(base, raw.replaceAll("\\", "/"))
-  const rest: string[] = []
+  /** @type {string[]} */
+  const rest = []
   while (!existsSync(existing) && path.dirname(existing) !== existing) {
     rest.unshift(path.basename(existing))
     existing = path.dirname(existing)
@@ -26,15 +29,17 @@ export function resolvePath(raw: string, base: string): string {
   return path.join(existsSync(existing) ? realpathSync.native(existing) : existing, ...rest)
 }
 
-const fold = (p: string) => (process.platform === "win32" ? p.toLowerCase() : p)
+/** @param {string} p */
+const fold = (p) => (process.platform === "win32" ? p.toLowerCase() : p)
 
-/** Whole-folder containment on resolved paths. */
-export function inside(file: string, folder: string): boolean {
+/** Whole-folder containment on resolved paths. @param {string} file @param {string} folder */
+export function inside(file, folder) {
   const rel = path.relative(fold(folder), fold(file))
   return !path.isAbsolute(rel) && rel.split(path.sep)[0] !== ".."
 }
 
-function decideInRepo(file: string, root: string, inWorktree = false): Decision {
+/** @param {string} file @param {string} root @returns {Decision} */
+function decideInRepo(file, root, inWorktree = false) {
   const original = path.relative(root, file).split(path.sep)
   const parts = original.map((p) => p.toLowerCase())
   if (!inWorktree && parts[0] === ".claude" && parts[1] === "worktrees" && parts.length > 3) {
@@ -52,8 +57,9 @@ function decideInRepo(file: string, root: string, inWorktree = false): Decision 
   return null
 }
 
-/** Folders outside the repo Claude may write: plans, this project's memory, the Claude temp folder. */
-export function allowedOutside(projectRaw: string): string[] {
+/** Folders outside the repo Claude may write: plans, this project's memory, the Claude temp folder.
+ * @param {string} projectRaw */
+export function allowedOutside(projectRaw) {
   const home = os.homedir()
   const mangled = projectRaw.replace(/[^A-Za-z0-9]/g, "-") // how Claude Code names a project's folder
   return [
@@ -63,10 +69,12 @@ export function allowedOutside(projectRaw: string): string[] {
   ].map((folder) => resolvePath(folder, home))
 }
 
-export function decide(payload: any, projectDir = process.env.CLAUDE_PROJECT_DIR): Decision {
+/** @param {any} payload @param {string | undefined} projectDir @returns {Decision} */
+export function decide(payload, projectDir = process.env.CLAUDE_PROJECT_DIR) {
   const raw = payload?.tool_input?.file_path ?? payload?.tool_input?.notebook_path
   if (typeof raw !== "string" || !raw) return { block: "no file path in the tool call" }
-  const cwd: string = payload.cwd || process.cwd()
+  /** @type {string} */
+  const cwd = payload.cwd || process.cwd()
   const projectRaw = projectDir || cwd
   const project = resolvePath(projectRaw, cwd)
   const file = resolvePath(raw, cwd)
@@ -77,12 +85,13 @@ export function decide(payload: any, projectDir = process.env.CLAUDE_PROJECT_DIR
 
 // Run when started as the hook (by file name, so case or symlinks in the path can't
 // make it skip and fail open); importing it from a test runs nothing.
-if (/protect-paths\.ts$/i.test(process.argv[1] ?? "")) {
-  let decision: Decision
+if (/protect-paths\.mjs$/i.test(process.argv[1] ?? "")) {
+  /** @type {Decision} */
+  let decision
   try {
     decision = decide(JSON.parse(readFileSync(0, "utf8")))
   } catch (error) {
-    decision = { block: `hook error (${(error as Error).name})` }
+    decision = { block: `hook error (${error instanceof Error ? error.name : "unknown"})` }
   }
   if (decision && "block" in decision) {
     process.stderr.write(`protect-paths: blocked - ${decision.block}. The owner does this by hand.\n`)
