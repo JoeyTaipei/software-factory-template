@@ -36,6 +36,8 @@
 3. **清掉舊的同類寫法**：agent 會照抄 codebase 裡已經有的寫法，雜草會擴散。
 4. **最後才寫成文字**：`CLAUDE.md` 或 skill 裡的一行，只用在需要判斷力的事。
 
+**照步驟做的事交給腳本，判斷才交給 agent**：skill 裡不需要判斷、每次都一樣的步驟（建置、啟動瀏覽器、抓 log 或 trace、跑 codemod、算風險），寫成 `scripts/` 裡的腳本，skill 只說「跑這個腳本，讀它的輸出」。腳本每次結果一樣、有測試，也不佔 agent 的 context。`scripts/check.ts` 和 `scripts/risk.ts` 就是這樣來的。（Lauren Tan）
+
 注意 agent 的「逃生門」：一段替繞路辯護的註解（「這裡這樣做是因為……」），或把一次性的糾正變成永久規則。把這種註解當成 finding，而不是文件。
 
 改 hooks、settings 或 CI 屬於第 1、2 階，但這些檔案是 owner 才能 merge 的（`scripts/risk-paths.json` → protected），所以 session 只提出 patch，由 owner 套用。
