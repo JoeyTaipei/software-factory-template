@@ -36,6 +36,18 @@
 3. **清掉舊的同類寫法**：agent 會照抄 codebase 裡已經有的寫法，雜草會擴散。
 4. **最後才寫成文字**：`CLAUDE.md` 或 skill 裡的一行，只用在需要判斷力的事。
 
+**規則對照表：每條規則寫出由什麼擋**（Lauren Tan pstack correct）。專案 `CLAUDE.md` 的每條規則（Must never、How we work）後面寫 `enforced: <hook／lint 規則／測試／check 步驟>`，什麼都沒有就寫 `review only`。
+
+| 規則 | 由什麼擋 | 證明它擋得住 |
+|---|---|---|
+| 例：不丟掉 promise | `.oxlintrc.json` `typescript/no-floating-promises` | 2026-11-20 故意寫一個沒 await 的 `save()`，lint 失敗 |
+| 例：<一條判斷題規則> | review only | — |
+
+- **糾正打到已經寫下、但只靠 review 的規則**，就是重犯：在同一個改動裡把它往上推一階（設計、型別、lint、測試），不是再寫一次。
+- **每個新檢查都要在一個真的、過去犯過的錯上失敗一次**（貼出那個 commit 或 PR，和檢查失敗的輸出），再在修好的版本上通過。在假例子上失敗不算。
+- **例外寫在出問題的那一行或那份設定旁**，附原因和到期條件（日期或「下次改這個檔案時」），例如 `.oxlintrc.json` 對 `hook-command.ts` 的 override。沒有原因或到期的例外當成 finding。
+- 錯誤已經不可能發生的規則（被設計或型別消除了），從表裡刪掉。
+
 **照步驟做的事交給腳本，判斷才交給 agent**：skill 裡不需要判斷、每次都一樣的步驟（建置、啟動瀏覽器、抓 log 或 trace、跑 codemod、算風險），寫成 `scripts/` 裡的腳本，skill 只說「跑這個腳本，讀它的輸出」。腳本每次結果一樣、有測試，也不佔 agent 的 context。`scripts/check.ts` 和 `scripts/risk.ts` 就是這樣來的。（Lauren Tan）
 
 注意 agent 的「逃生門」：一段替繞路辯護的註解（「這裡這樣做是因為……」），或把一次性的糾正變成永久規則。把這種註解當成 finding，而不是文件。
