@@ -20,7 +20,7 @@
 
 | 層 | 強度 | 範例（本 Template） |
 |---|---|---|
-| 1. 程式碼結構：API 設計、架構、慣例 | 硬（寫錯就寫不出來） | 對外部系統的寫入只放在一個模組；印出只在最上層 |
+| 1. 程式碼結構：API 設計、架構、慣例 | 硬（寫錯就寫不出來） | 對外部系統的寫入只放在一個模組；印出只在最上層；一個功能一個資料夾（畫面、邏輯、測試放在一起，agent 改一個功能時大多只需要讀那個資料夾；Lauren Tan） |
 | 2. 靜態分析和 CI | 硬（CI 會紅） | oxlint、`tsc`、`bun run check`、gitleaks、hooks（`protect-paths`、`guard-bash`）、`scripts/risk.ts` |
 | 3. 驗證（runtime 或 formal） | 實證 | 單元測試、property tests、e2e smoke、讓 agent 自己把 app 跑起來看 |
 | 4. 文字 | 軟（agent 會忘） | `CLAUDE.md`、skills、review 意見 |
