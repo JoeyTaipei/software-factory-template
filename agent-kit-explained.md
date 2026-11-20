@@ -9,31 +9,28 @@
 套件裡的東西分成四種讀者。分清楚很重要，因為**寫給 Claude 的東西越短越好，寫給人的東西可以長**；而**交給機器執行的規則，誰都不必記**。
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph AUTO["Claude 每次對話自動載入"]
+        direction LR
         A1["CLAUDE.md<br/>（從 templates/CLAUDE.md 複製）"]
     end
     subgraph ONDEMAND["Claude 需要時才讀"]
-        B1["/verify-pr skill"]
-        B2["/quick-check skill"]
-        B3["pr-reviewer agent"]
-        B4["/refactor-with-safety-net<br/>（新增 mutant 步驟）"]
+        direction LR
+        B1["/verify-pr"] ~~~ B2["/quick-check"] ~~~ B3["pr-reviewer agent"] ~~~ B4["/refactor-with-safety-net"]
     end
     subgraph MACHINE["機器執行（不靠誰記得）"]
-        C1[".claude/settings.json<br/>allow / ask / deny"]
-        C2["hooks：guard-bash.mjs<br/>protect-paths.mjs"]
-        C3["bun run check<br/>scripts/check.ts"]
-        C4["scripts/risk.ts<br/>+ risk-paths.json"]
-        C5["ci.yml、pr-check.yml"]
+        direction LR
+        C1["settings.json"] ~~~ C2["hooks"] ~~~ C3["bun run check"] ~~~ C4["risk.ts"] ~~~ C5["CI workflows"]
     end
     subgraph HUMAN["給人讀"]
-        D1["agent-workflow-playbook.md"]
-        D2["production-playbook 階段 11"]
-        D3["這份教學"]
-        D4["templates/python/xdist_guard.py<br/>（要用時複製）"]
+        direction LR
+        D1["工作流程手冊"] ~~~ D2["production 階段 11"] ~~~ D3["這份教學"] ~~~ D4["Python xdist_guard"]
     end
-    E1["docs/decisions.md<br/>人和 Claude 都讀"]
-    E2["PR 範本<br/>人或 Claude 寫，verify-pr 檢查"]
+    subgraph BOTH["人和 Claude 都用"]
+        direction LR
+        E1["docs/decisions.md"] ~~~ E2["PR 範本"]
+    end
+    AUTO ~~~ ONDEMAND ~~~ MACHINE ~~~ HUMAN ~~~ BOTH
 ```
 
 | 檔案 | 讀者 | 什麼時候被讀或執行 |
