@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 Template 開一個全新專案</title>
+<!-- Edit this file directly. Self-contained: no external scripts, fonts or CDNs, so it opens from disk. -->
+<style>
+:root {
+  --bg: #ffffff; --ink: #1c2430; --muted: #5b6573; --line: #dfe3e8; --accent: #0b6b62;
+  --code-bg: #f3f5f7; --quote-bg: #f3f8f7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181e; --ink: #e4e8ee; --muted: #9ba5b2; --line: #2c343f; --accent: #5cc8b8;
+    --code-bg: #1d232b; --quote-bg: #182220;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; font-size: 16px; line-height: 1.75; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.75rem; line-height: 1.35; margin: 0 0 16px; }
+h2 { font-size: 1.25rem; line-height: 1.4; margin: 40px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+p, ul, ol { margin: 0 0 14px; }
+li { margin: 4px 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+blockquote { margin: 0 0 16px; padding: 10px 14px; background: var(--quote-bg); border-left: 3px solid var(--accent); }
+blockquote p { margin: 0 0 6px; } blockquote p:last-child { margin: 0; }
+code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.toc { border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin: 0 0 24px; }
+.toc strong { display: block; margin-bottom: 4px; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.code { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--code-bg); }
+.code .bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 0 12px; font-size: 0.75rem; color: var(--muted); }
+.code pre { margin: 0; padding: 6px 12px 12px; overflow-x: auto; }
+.code pre code { background: none; padding: 0; font-size: 0.85rem; line-height: 1.6; white-space: pre; overflow-wrap: normal; }
+.copy { font: inherit; font-size: 0.75rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+<h1>用 Template 開一個全新專案</h1>
+<nav class="toc" aria-label="目錄"><strong>目錄</strong>
+<ol>
+<li><a href="#s0">0. 先想清楚三件事（5 分鐘）</a></li>
+<li><a href="#s1">1. 複製 Template（只複製 git 追蹤的檔案）</a></li>
+<li><a href="#s2">2. 拿掉只屬於 Template 的教材</a></li>
+<li><a href="#s3">3. 建 git、安裝、跑一次 check</a></li>
+<li><a href="#s4">4. 讓 Claude 把專案資訊填進去</a></li>
+<li><a href="#s5">5. 第一個 commit</a></li>
+<li><a href="#s6">6. 放上 GitHub（新專案要，Template 不要）</a></li>
+<li><a href="#s7">7. Python 專案的差別</a></li>
+<li><a href="#s8">8. 之後的日常</a></li>
+<li><a href="#s9">9. Template 裡沒有、需要時再拿</a></li>
+</ol>
+</nav>
+<blockquote>
+<p>照順序做。指令都是 Windows PowerShell 5（不用 <code>&amp;&amp;</code>），一行一行貼上執行。
+Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>），不 push 到 GitHub；新專案才是要開 repo 的那一個。</p>
+</blockquote>
+<h2 id="s0">0. 先想清楚三件事（5 分鐘）</h2>
+<ol>
+<li><strong>專案名稱和資料夾</strong>：例如 <code>my-new-app</code>，放在 <code>C:\Users\JoeyWu\projects\</code> 底下。</li>
+<li><strong>語言</strong>：TypeScript/Bun（Template 預設）或 Python。Python 專案只拿流程（CLAUDE.md、decisions、skills、hooks 的觀念），工具鏈要換成 uv/pytest，見第 7 節。</li>
+<li><strong>會不會碰外部系統</strong>（第三方網站、付款、寄信、別人的 API）？會的話，第 4 步一定要把這些路徑寫進 <code>scripts/risk-paths.json</code> 的 high / protected，並在 CLAUDE.md 的 Must never 寫清楚由什麼機制擋。</li>
+</ol>
+<h2 id="s1">1. 複製 Template（只複製 git 追蹤的檔案）</h2>
+<p>用 <code>git archive</code>：只拿已 commit 的檔案，不會帶到 <code>node_modules</code>、<code>dist</code>、<code>.git</code> 歷史或沒 commit 的東西。</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>$Template = 'C:\Users\JoeyWu\projects\Template'</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>$New = 'C:\Users\JoeyWu\projects\my-new-app'</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>New-Item -ItemType Directory $New</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git -C $Template archive --format=zip -o &quot;$New.zip&quot; HEAD; Expand-Archive &quot;$New.zip&quot; $New; Remove-Item &quot;$New.zip&quot;</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Set-Location $New</code></pre></div>
+<h2 id="s2">2. 拿掉只屬於 Template 的教材</h2>
+<p>手冊、教學、面試資料、P1B-P5 的交接 prompt 留在 Template 當參考就好，新專案不需要（skills 會直接指向 Template 裡的手冊）。<code>agent-workflow-playbook.md</code> 要留：<code>CLAUDE.md</code> 和 <code>WORKING_AGREEMENT.md</code> 都指向它，每個任務都照它走。</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Get-ChildItem -Filter *.md | Where-Object Name -notin 'WORKING_AGREEMENT.md', 'agent-workflow-playbook.md' | Remove-Item</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Remove-Item -Recurse -Force .backup-*, interview-prep-kit, interview-prep-kit.zip, p1b-screenshots, property-test-template.ts, traceability-template.md, START-NEW-PROJECT.html</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Move-Item templates\CLAUDE.md CLAUDE.md</code></pre></div>
+<p>不是 Python 專案的話，<code>templates\python</code>（平行測試保護）也拿掉；是 Python 專案就留著，第 7 節會用到：</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Remove-Item -Recurse -Force templates</code></pre></div>
+<p><code>WORKING_AGREEMENT.md</code> 是團隊約定：一個人做可以刪，有隊友就留著改。</p>
+<h2 id="s3">3. 建 git、安裝、跑一次 check</h2>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git init -b main</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>bun install --frozen-lockfile</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>bun run check</code></pre></div>
+<p>健康的結果：最後一行 <code>check: all passed</code>、exit 0。Windows 上 Bun 每次啟動約 30 秒，整個 check 會跑幾分鐘，正常。</p>
+<p>如果失敗，先看「插頭」再看程式：<code>bun --version</code> 要等於 <code>package.json</code> 的 <code>packageManager</code>（1.3.14）；版本不同就改用 <code>bunx bun@1.3.14 install --frozen-lockfile</code>。</p>
+<h2 id="s4">4. 讓 Claude 把專案資訊填進去</h2>
+<p>在 Claude 桌面版開一個新的 Code session，資料夾選新專案，貼：</p>
+<div class="code"><div class="bar"><span>提示文字</span><button type="button" class="copy">Copy</button></div><pre><code>這是用我的 Template（C:\Users\JoeyWu\projects\Template）開的新專案。用 /project-setup 做 audit，然後幫我填：
+1. CLAUDE.md 每個 &lt;...&gt;（Now、Commands、Must never 各寫由什麼機制擋、Done means、How we work、Read before you start），用不到的行刪掉。
+2. package.json 的 &quot;name&quot;。
+3. scripts/risk-paths.json：把這個專案的 auth、付款、資料庫 migration、會寫到外部系統的資料夾放進 high / protected。
+4. docs/decisions.md 第一條：專案目的、技術選擇（為什麼用 Bun/TS）、我已經知道的 Must never。
+專案是：&lt;一段話說明要做什麼、給誰用、會碰哪些外部系統&gt;。
+回覆用繁體中文。改完跑 bun run check，給我看結果，再 commit（Conventional Commits，不要 git add .）。</code></pre></div>
+<p>注意：<code>/project-setup</code> skill 裡的路徑寫成 WSL 的 <code>/mnt/c/...</code>；在 Windows 上它會用 <code>C:\Users\JoeyWu\projects\Template</code>，告訴它一聲就好。</p>
+<h2 id="s5">5. 第一個 commit</h2>
+<p>如果第 4 步 Claude 已經 commit 就跳過。自己做的話，檔案逐一加，不要 <code>git add .</code>：</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git status</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git add CLAUDE.md agent-workflow-playbook.md docs package.json bun.lock bunfig.toml tsconfig.json scripts src .claude .github .devcontainer .gitignore .env.example stryker.config.json</code></pre></div>
+<p>留著 <code>WORKING_AGREEMENT.md</code> 或 <code>templates\python</code> 的話，也逐一加上（<code>git add WORKING_AGREEMENT.md</code>、<code>git add templates</code>）。加完再跑一次 <code>git status</code>，不應該還有 untracked 的檔案。</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git commit -m &quot;chore: start from Template&quot;</code></pre></div>
+<h2 id="s6">6. 放上 GitHub（新專案要，Template 不要）</h2>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>gh repo create my-new-app --private --source . --push</code></pre></div>
+<p>然後在 GitHub 網頁上（Claude 做不到）：</p>
+<ol>
+<li>Settings → Branches → 保護 <code>main</code>：要求 PR、要求 <code>check</code> 這個 status 通過、禁止 force push。</li>
+<li>Actions 分頁確認 workflows 有啟用；跑一次 <code>setup-labels</code> workflow 建好 labels。</li>
+<li>需要 secret 的話放在 Settings → Secrets，絕不寫進檔案。</li>
+</ol>
+<p>之後每個改動都走 PR：<code>/verify-pr &lt;n&gt;</code> 驗證後用鎖定 commit 的 merge；改到 hooks、<code>.claude/settings.json</code>、<code>.github/workflows/</code> 的 PR 由你自己 merge。</p>
+<h2 id="s7">7. Python 專案的差別</h2>
+<p>Template 的工具鏈是 Bun/TS。Python 專案：</p>
+<ul>
+<li><strong>照搬</strong>：<code>CLAUDE.md</code> 的結構、<code>docs/decisions.md</code>、PR 範本、<code>/verify-pr</code> 和 <code>pr-reviewer</code> 的流程、<code>.claude/settings.json</code> 的 deny 清單（會刪資料的 git 指令和 <code>gh api</code> 寫入）。</li>
+<li><strong>要改</strong>：<code>settings.json</code> 裡 <code>bun</code> 的 allow 換成 <code>uv run ...</code>；<code>bun run check</code> 換成 <code>uv run scripts/check.py</code>（ruff、mypy、pytest、repo-data 規則，參考 PO Agent 的 <code>scripts/check.py</code>）；<code>risk.ts</code> 改寫成 Python 或直接參考 PO Agent 的 <code>scripts/risk.py</code>。</li>
+<li><strong>平行測試保護</strong>：用 pytest-xdist 平行跑測試、又有測試會碰真實外部系統時，把 <code>templates\python\xdist_guard.py</code> 和 <code>test_xdist_guard.py</code> 複製到 <code>tests\</code>，碰外部系統的測試標上 <code>shared_external</code>，在 <code>tests\conftest.py</code> 寫 <code>pytest_plugins = (&quot;xdist_guard&quot;,)</code>，並在 <code>pyproject.toml</code> 的 <code>[tool.pytest.ini_options]</code> 加 <code>pythonpath = [&quot;tests&quot;]</code>。<code>test_xdist_guard.py</code> 最後一個測試會證明 repo 真的有接上；拔掉註冊時它要會失敗。</li>
+</ul>
+<h2 id="s8">8. 之後的日常</h2>
+<ul>
+<li>怎麼做事：新專案裡的 <code>agent-workflow-playbook.md</code>（build loop、依風險 review、PR 格式）。為什麼這樣設計：<code>C:\Users\JoeyWu\projects\Template\agent-kit-explained.md</code>。</li>
+<li>寫程式時：<code>/quick-check</code> 跑快速檢查；正式的 gate 是 <code>bun run check</code>（= CI）。</li>
+<li>PR：Intent、What changed、Risk（<code>bun scripts/risk.ts</code> 算的等級）、如何測試。高風險加 <code>pr-reviewer</code> 第二模型 review；碰到 auth、付款或對外部系統的寫入時，再加跑內建的 <code>/security-review</code>。</li>
+<li>重構：<code>/refactor-with-safety-net</code>（先手寫 1-2 個 mutant 確認測試抓得到）。</li>
+<li>每週：<code>bun scripts/metrics.ts</code> 看 cycle time 和每個 PR 你介入幾次。</li>
+<li>同一個錯犯兩次：加 hook、測試或 skill 擋住；真的沒辦法才在 CLAUDE.md 加一行。</li>
+<li>學到通用的教訓：回頭更新 Template（在 Template 資料夾 commit），下一個專案就自動帶著。</li>
+</ul>
+<h2 id="s9">9. Template 裡沒有、需要時再拿</h2>
+<ul>
+<li><strong>advisor + 多個任務 session 的做法</strong>（<code>/start-task</code>、<code>/cleanup-worktrees</code>）：只在同時開好幾個 Claude session 做不同任務時才需要。到時候從 PO Agent 的 <code>.claude\skills\start-task</code> 和 <code>.claude\skills\cleanup-worktrees</code> 複製，把 B1、MySys、test site 相關的行拿掉。</li>
+<li><strong>無人值守的排程工作</strong>（cron、launchd）：看 <code>C:\Users\JoeyWu\projects\Template\production-playbook.md</code> 第 11 階段（Healthchecks.io ping、ops runbook 骨架）。一般 web app 用 uptime monitor 就好。</li>
+</ul>
+</main>
+<script>
+// Copy button: clipboard API when allowed, otherwise select the text so Ctrl+C works.
+document.querySelectorAll(".copy").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var code = btn.closest(".code").querySelector("code");
+    var text = code.textContent;
+    function done(label) { btn.textContent = label; setTimeout(function () { btn.textContent = "Copy"; }, 1500); }
+    function select() {
+      var range = document.createRange(); range.selectNodeContents(code);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      done("已選取，按 Ctrl+C");
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done("已複製"); }, select);
+    } else { select(); }
+  });
+});
+</script>
+</body>
+</html>
