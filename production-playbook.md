@@ -21,10 +21,8 @@
 
 **你的專案怎麼套用**
 
-- Repo 根目錄放一個 `CLAUDE.md`。用 Claude Code 開發時，這份檔案每次對話都會自動載入。內容寫：
-  - 怎麼跑 dev、test、lint
-  - 架構邊界，例如「MySys adapter 只能從 `booking/` 呼叫」
-  - 絕對禁止的事，例如「測試不得連到真實的 MySys」
+- Repo 根目錄放一個 `CLAUDE.md`。用 Claude Code 開發時，這份檔案每次對話都會自動載入。**直接複製 `templates/CLAUDE.md`**，把 `<...>` 填好、用不到的行刪掉。它的段落固定是：Now、Commands、Must never（每條規則寫出是誰在執行它：hook、permission 或 check）、Done means、How we work、Read before you start。版本歷史不放這裡，放 `docs/decisions.md` 和 git。
+- 同時複製 `docs/decisions.md`（決策紀錄）。規則：紀錄和 spec 衝突時，**以紀錄為準**；改變行為或放寬任何管控（hook、permission、check、review 步驟），要在**同一個 commit** 寫一筆紀錄（Found／Decided／Loosens?／Carried in）。
 - `main` 永遠保持可部署。功能都開短命的 branch，命名短一點，例如 `booking-retry`。
 - Commit 用 conventional 格式：`feat(booking): ...`、`fix(chat): ...`。
 - WSL 使用者：專案一定要放在 `/home/...`，不要放在 `/mnt/c`。檔案系統效能差很多，file watcher 也常會失效。
@@ -333,7 +331,7 @@ jobs:
 
 ## 新專案 Day 1 Checklist
 
-- [ ] `CLAUDE.md`：怎麼跑、架構邊界、禁止事項
+- [ ] `CLAUDE.md`：從 `templates/CLAUDE.md` 複製後填好；`docs/decisions.md` 一起複製
 - [ ] `packageManager` pin 好版本；Dev Container 用相同版本，並設定 `postCreateCommand`
 - [ ] `bunfig.toml`：`exact = true`、`minimumReleaseAge`
 - [ ] Commit `bun.lock` 和 `.env.example`；`.env` 放進 gitignore
