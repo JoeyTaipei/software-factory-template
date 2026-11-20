@@ -131,7 +131,7 @@
 - [ ] **糾正 session 或分類 review finding 時**（步驟 6、9）：能不能做成糾正階梯的第 1 或 2 階？可以就列為後續任務；碰到 hooks、settings 或 CI 的，做成 patch 給 owner。
 - [ ] **Diff 裡有替繞路辯護的註解**：問它掩蓋了什麼根本原因。
 - [ ] **新增或修改 skill**：先寫兩三個它必須處理的情境，跑過再依賴它。情境存成檔案放在 skill 資料夾裡（例如 `evals.md`：輸入、預期結果、不可以出現的做法），每次 Claude Code 或模型更新後重跑一次。用子 agent 跑時，資料夾和 prompt 都不要寫出「這是測試」：模型知道自己在被評分時，行為會不一樣。（Lauren Tan）
-- [ ] **新畫面或新流程**：同一個任務裡更新功能地圖（feature map，例如 `docs/feature-map.md`）。只有 UI 的專案需要。每個畫面一列：大家怎麼稱呼它（使用者回報 bug 時用的名字）、怎麼到達（路徑或步驟）、要操作的元素的 `data-testid`、觸發狀態改變的動作（點哪裡、快捷鍵）。有了它，agent 拿到一句模糊的 bug 回報，也能自己用 Playwright 走到那個畫面重現，不必等人帶路。（Lauren Tan）
+- [ ] **專案有使用者看得到的介面（網頁、CLI、API）時，建一個 `verify-<app>` skill**：從 Template 的 `templates/verify-app/` 複製到專案的 `.claude/skills/verify-<app>/`，把每個 `<...>` 換成 repo 裡真的指令。五段：**Launch**（從空資料加種子資料啟動，「能用」才算 ready）、**Doctor**（一個唯讀檢查：是不是這次啟動的那個、版本對不對）、**Drive**（用真的 `data-testid`、ARIA 名稱、route 或 CLI 提示操作，不用座標）、**Evidence**（動作和結果都留證據，放在 repo 外，cleanup 之後還在）、**Cleanup**（只停自己啟動的行程）。再加一份 **feature map**（`features/`，每個功能一個檔：大家怎麼稱呼它、怎麼到達、怎麼操作、會踩的坑），agent 拿到一句模糊的 bug 回報也能自己走到那個畫面重現。**交出去之前完整跑一次**（啟動、Doctor、操作一個功能、留證據、清掉，再確認證據還在）；沒跑過的只是草稿。新畫面或新流程在同一個任務裡更新 feature map。之後每個使用者看得到的改動，交接前跑它一次。（Lauren Tan pstack create-verification-skill）
 - [ ] **要擴大自動化之前**（更寬的 auto-merge、新的無人值守排程）：內圈是否已經乾淨，沒有任何問題還只能靠讀 diff 抓到？
 - [ ] **每個階段一次**：列出出現超過一次的 review finding，每一個都變成一個檢查。
 - [ ] **merge 後抽查（每個階段一次）**：low 風險的 PR 由 `/verify-pr` 自動 merge，沒有人讀過 diff。從 `main` 上已 merge 的 low 風險 PR 挑 1–2 個讀。每個發現都走糾正階梯（第 3 節），變成檢查或 skill 的修改，而不是直接手改那段程式；這樣同一類錯以後的 PR 都不會再出現。抽到的都沒問題，才考慮再放寬自動 merge。（Lauren Tan：人從 merge 前逐行 review，改成 merge 後抽查。）
