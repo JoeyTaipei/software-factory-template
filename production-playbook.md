@@ -201,11 +201,11 @@ minimumReleaseAge = 259200   # 只安裝發佈滿 3 天的版本
 | 層級 | Booking Agent | Engineering Chatbot |
 |---|---|---|
 | Unit（大量、快速） | Retry 分類、狀態機、日期和時段計算 | 數值計算（附單位和容差）、citation 格式驗證 |
-| Integration | 用 Playwright 對**本機的假 MySys HTML 頁面**測試，不打真實網站 | RAG 檢索：用固定的文件集，驗證找到的段落正確 |
+| Integration | 用 Playwright 對**本機的假第三方網站 HTML 頁面**測試，不打真實網站 | RAG 檢索：用固定的文件集，驗證找到的段落正確 |
 | E2E smoke | 一條主流程：登入 → 預約 → 確認 | 一個問題 → 有引用 → 數值正確 |
 | Regression | 重複預約、送出後 timeout、頁面結構改變 | Golden Q&A 集、standards 版本切換、routing 到正確的 specialist |
 
-最關鍵的一點：**booking agent 的測試絕對不能碰真實的 MySys**。把真實頁面存成 HTML fixture，用 Playwright 的 `page.route()` 攔截網路請求。「送出後 timeout，結果不確定」這種情況，就靠 fixture 模擬出來。
+最關鍵的一點：**booking agent 的測試絕對不能碰真實的第三方網站**。把真實頁面存成 HTML fixture，用 Playwright 的 `page.route()` 攔截網路請求。「送出後 timeout，結果不確定」這種情況，就靠 fixture 模擬出來。
 
 ---
 
@@ -263,11 +263,10 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun run lint
-      - run: bun run typecheck
-      - run: bun test
-      - run: bun run build
+      - run: bun run check # = 本機的 bun run check：versions、repo data、lint、typecheck、test、build
 ```
+
+完整版（含 gitleaks、`persist-credentials: false`）在 Template 的 `.github/workflows/ci.yml`。重點是 **CI 只呼叫一個指令 `bun run check`**，本機跑的和 CI 跑的完全一樣；要換工具時改 `package.json` 的 script，check 和 CI 自動跟著改。`bun run check --quick <測試路徑>` 是寫程式時的快速版（不是 gate）。
 
 最後到 GitHub 的 Settings → Branches 設定 **branch protection**：`main` 必須通過 `check` 才能 merge，而且不能直接 push。
 
@@ -298,6 +297,62 @@ jobs:
 
 **重構和修 bug 要分成不同的 PR。** 這是 P1 最重要的一課。
 
+用 Claude Code 的 agent 來做時，完整的流程（決策批次、依風險分級的 review、`/verify-pr` 和釘住 commit 的 merge）在 `agent-workflow-playbook.md`。PR 的風險等級用 `bun scripts/risk.ts` 算，不要自己估。
+
+---
+
+## 階段 11（選配，只給無人值守的排程工作）：知道它「沒跑」
+
+**只有**專案裡有無人值守、定時執行的工作（cron、Windows 工作排程器、GitHub Actions schedule）才需要這一節。一般的 web app 跳過。
+
+**目的**：失敗會留下錯誤訊息，但「根本沒跑」不會留下任何東西。比喻：煙霧偵測器響了你會知道，但電池沒電時它什麼都不會說。所以要反過來，讓工作每次跑完都「報平安」，沒報就通知你。
+
+**做法：Healthchecks.io**（免費方案就夠一個人用）
+
+1. 在 Healthchecks.io 建一個 check，Schedule 設成和排程一樣（例如每小時），Grace time 設成一次執行的最長時間。通知設成 email。
+2. Ping URL 是 secret：放在環境變數（例如 `HEALTHCHECKS_PING_URL`），不要寫進 repo。
+3. 每次執行結束，不管成功或失敗都 ping 一次（失敗已經有自己的警報；這裡只管「有沒有跑」）。Ping 失敗只記一行 log，**絕不改變工作本身的結束碼**：
+
+```ts
+// 放在排程工作的最後（finally 裡）
+async function pingHealthchecks(): Promise<void> {
+  const url = process.env.HEALTHCHECKS_PING_URL
+  if (!url?.startsWith("https://")) return console.log("healthchecks: ping not configured")
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(20_000) })
+  } catch {
+    console.log("healthchecks: ping not sent") // 不印 URL：它是 secret
+  }
+}
+```
+
+4. 親眼確認它真的會叫：暫停排程一個週期，等 email 寄到，再恢復。
+
+**Ops runbook 骨架**（`docs/ops-runbook.md`，出事時照著做，不是平常讀的）：
+
+```markdown
+# Ops runbook - <project>
+
+## 1. Before you need this (once)
+- Where it runs, who can log in, where the logs are, how alerts reach you.
+
+## 2. How an alert reaches you
+- Each alert source (failed-run issue, Healthchecks.io email, error tracker) and what it means.
+
+## 3. Common tasks
+### 3.1 Stop the job        <exact steps; how to confirm it stopped>
+### 3.2 Restart the job     <exact steps; how to confirm the next run worked>
+### 3.3 Rotate a secret     <where it lives, who sets it>
+### 3.4 Who is told         <who, how, when>
+
+## 4. The alerts
+### <ALERT_NAME> (exit <code>)
+- What it means, what the job already did, what to check first, how to finish by hand.
+
+### Missed run (Healthchecks.io email)
+- Check the host is up and the scheduler entry is loaded; a loaded job doesn't mean the run worked: read the last log lines.
+```
+
 ---
 
 ## 在 opencode 裡找到的設定陷阱
@@ -320,7 +375,7 @@ jobs:
 
 | 概念（出處） | 做法 | 驗證 |
 |---|---|---|
-| Checking level：static、dynamic 或 no checking（Reading 1） | Audit 時把每種失敗分成三類，「no checking」的地方列為風險。`tsconfig` 開 `noUncheckedIndexedAccess`；跨系統邊界的資料（env、HTTP body、MySys 頁面、LLM 輸出）要在 runtime 驗證，因為 TypeScript 的型別在 compile 後就消失了 | `pos[0].length` 有開這個選項會報 TS2532，沒開不報；runtime 時 `[1][5]` 是 `undefined`，`1/0` 是 `Infinity` |
+| Checking level：static、dynamic 或 no checking（Reading 1） | Audit 時把每種失敗分成三類，「no checking」的地方列為風險。`tsconfig` 開 `noUncheckedIndexedAccess`；跨系統邊界的資料（env、HTTP body、第三方網站頁面、LLM 輸出）要在 runtime 驗證，因為 TypeScript 的型別在 compile 後就消失了 | `pos[0].length` 有開這個選項會報 TS2532，沒開不報；runtime 時 `[1][5]` 是 `undefined`，`1/0` 是 `Infinity` |
 | Rep exposure（Reading 6） | 列出核心型別（例如 `PurchaseOrder`）的 mutator；getter 要回傳複本，不要把內部的 array 或 map 直接交出去 | 只用在核心 domain 型別，不需要每個型別都這樣分析 |
 | Check the plug（Reading 13） | Baseline 失敗時，先比對 `bun --version` 和 `packageManager`、看有沒有 `Cannot find package`，用 pin 住的 Bun 重裝後再跑一次，才當成程式的 bug | 2026-11-13 host 上的 Bun 1.4.4 加上缺少 `effect`，讓 desktop typecheck 出現 TS2307，原因在環境，不在程式 |
 | 不掩蓋症狀（Reading 13） | 不要寫空的 `catch {}`；`assert` 只用來檢查內部 invariant，外部失敗用 exception 處理 | opencode `src` 有 111 處吞掉錯誤（2026-11-17 用 grep 計算） |
