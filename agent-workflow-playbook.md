@@ -126,6 +126,7 @@
 - [ ] **新畫面或新流程**：同一個任務裡更新功能地圖（screen map）或對應文件。
 - [ ] **要擴大自動化之前**（更寬的 auto-merge、新的無人值守排程）：內圈是否已經乾淨，沒有任何問題還只能靠讀 diff 抓到？
 - [ ] **每個階段一次**：列出出現超過一次的 review finding，每一個都變成一個檢查。
+- [ ] **merge 後抽查（每個階段一次）**：low 風險的 PR 由 `/verify-pr` 自動 merge，沒有人讀過 diff。從 `main` 上已 merge 的 low 風險 PR 挑 1–2 個讀。每個發現都走糾正階梯（第 3 節），變成檢查或 skill 的修改，而不是直接手改那段程式；這樣同一類錯以後的 PR 都不會再出現。抽到的都沒問題，才考慮再放寬自動 merge。（Lauren Tan：人從 merge 前逐行 review，改成 merge 後抽查。）
 - [ ] **要讓測試變快之前**：先量（`bun test` 每個檔案的時間），找出真正慢的原因再動手。PO Agent 以為是瀏覽器啟動慢，量了才發現是失敗路徑的真實 timeout；真正有效的是平行化（19.5 分 → 約 4 分）。
 - [ ] **會操作真實共用外部系統的測試（一個測試站、一個帳號）絕不平行跑**：用程式強制，不靠文字規則；而且要測「這個防護在真正的 repo 裡有接上」，不只在假專案裡測。（PO Agent PR 136：防護在假專案裡全過，但 repo 裡根本沒註冊，是 second-model review 抓到的。）`bun test` 預設一次跑一個檔案，所以 TS 專案只要別對這些測試開 `test.concurrent`；Python 專案用 pytest-xdist 時，複製 `templates/python/xdist_guard.py` 和它的測試。
 - [ ] **每個用 tuple／allowlist／denylist 表達的安全不變式**：對清單裡每個成員各有一列 table-driven 測試，再加一個測試確認清單本身的成員剛好是預期的那些（刪掉一個成員也會被抓到）。Mutation testing 在 PO Agent 找到兩個 line coverage 看不到的洞，都是這種清單。
