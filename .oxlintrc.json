@@ -2,6 +2,8 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // Type-aware rules need `oxlint --type-aware` (the lint script) and the oxlint-tsgolint package.
   // Why each rule exists: .claude/skills/typescript-best-practices/SKILL.md (rules table).
+  // learning/ holds personal /teach notes, git-ignored and not part of the product.
+  "ignorePatterns": ["learning/**"],
   "rules": {
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",

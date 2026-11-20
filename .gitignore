@@ -17,3 +17,7 @@ logs/
 secrets/
 .claude/settings.local.json
 .claude/worktrees/
+
+# Personal learning notes from /teach (owner: "Ignore them")
+learning/
+.claude/skills/teach/
