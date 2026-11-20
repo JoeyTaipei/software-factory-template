@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test ./src ./scripts ./.claude/hooks",
     "test:e2e": "playwright test",
+    "check": "bun scripts/check.ts",
     "check:versions": "bun scripts/check-versions.ts",
     "prepare": "husky"
   },
