@@ -87,16 +87,18 @@
 5. **證據和風險**：開 PR 前寫好四段：
    - **Intent**：任務、spec 的哪一段、和 owner 做的決定。開頭三到五行白話：改了什麼、測試證明了什麼。再寫一行 spec 變化：沒變、變強、變弱或 incomparable（`docs/spec.md` 的哪幾行）；變弱或 incomparable 時列出重新檢查過的呼叫端和測試。
    - **What changed**：每個檔案和原因；哪些 commit 碰測試（只能是 `test:`）；任何接近 Must-never 的地方。
-   - **Risk：low／medium／high**，一行理由。跑 `bun scripts/risk.ts`（最高的檔案決定等級，超過 400 行會警告）；寫的等級至少要和它算的一樣。不確定就選高的。
+   - **Risk：low／medium／high**，一行理由。跑 `bun scripts/risk.ts`（最高的檔案決定等級，超過 400 行會警告）；寫的等級至少要和它算的一樣。不確定就選高的。再寫兩行：**這個改動之所以安全，靠的是哪一個事實**，以及它被證明到哪一級（只是說了／指出程式行／一步步走過失敗路徑／跑過：指令和輸出／在 app 裡重現）；還有它是**單向門**（很難復原：migration、已寄出的訊息、公開的 API）還是**雙向門**（revert 就復原）。單向門的那個事實至少要「跑過」。（Lauren Tan pstack blast-radius；Matt Pocock pr）
    - **如何測試（Testing）**：貼上證據：`bun run check` 的最後幾行、相關的測試輸出。不要貼截圖、真實資料或 secrets。
 6. **Review，一次，依風險分級**：
 
    | Risk | Review |
    |---|---|
    | Low（文件、只有測試、不碰管控的工具） | `bun run check` 和 `/verify-pr` 以外不再 review |
-   | Medium（`src/`、`scripts/` 的其他改動） | session 裡跑一次 `/agent-skills:review`，並對照 `team-process-playbook.md` 的 **MIT 6.102 PR review 檢查清單**，這就是 medium 的 review |
+   | Medium（`src/`、`scripts/` 的其他改動） | session 裡跑一次 `/agent-skills:review`，再做一次 **Spec pass**（下面），並對照 `team-process-playbook.md` 的 **MIT 6.102 PR review 檢查清單**，這就是 medium 的 review |
    | High（auth、付款、migration、CI、`.claude/`、對外部系統的寫入） | 一次 **second-model review**（下面附錄），加上 MIT 檢查清單；碰到 auth、付款或對外部系統的寫入時，再加跑一次內建的 `/security-review` |
 
+   - **Spec pass**（medium 和 high 都做，和找 bug 分開做）：拿 diff 對照任務引用的 spec 行（`docs/spec.md`、驗收條件），每個落差標成**缺少**（spec 要、diff 沒做）、**沒人要求**（diff 做了、沒有 spec 行或任務要求）或**做錯**（和 spec 相反），並引用那一行 spec。Intent 沒寫出的 spec 變化也算一個 finding。（Matt Pocock code-review）
+   - **Finding 要有證據才算**：session 裡的 review 每個 finding 附一個指令和它的輸出（會失敗的測試、重現腳本），沒跑過的不算。`pr-reviewer` 不能跑程式，它的 finding 標「一步步走過」或「懷疑」，懷疑的由寫程式的 session 用測試證明或丟掉。例外：可能打破 Must-never 的，照下一條，不必先證明。（Lauren Tan pstack interrogate）
    - Reviewer 對每個 finding 用兩個 1–5 分評分：**傷害**和**可能性**。任何可能打破 Must-never 規則的，不管多不可能，都是 must-fix。
    - 寫程式的 session 對每個 finding 回一行：**must-fix 或想太多**，以及理由。must-fix 修一次，把分類表貼進 PR。
    - 除非修正很大，不做第二輪 review。被要求找 bug 的 reviewer 一定找得到東西，多輪只會增加雜訊。

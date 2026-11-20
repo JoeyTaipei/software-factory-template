@@ -15,6 +15,8 @@ Closes #
 
 <!-- low / medium / high, with one line on why. At least what `bun scripts/risk.ts` prints; paste its output. High: the pr-reviewer findings and the must-fix triage. -->
 
+<!-- Then: the one fact this change is safe because of, and how far it was proven: stated / line cited / walked through / run (command + output) / reproduced in the app. One-way door (hard to undo: a migration, a sent message, a public API) or two-way door (a revert undoes it). -->
+
 ## 如何測試（跑了什麼？為什麼足以證明它是對的？）
 
 <!-- Pasted evidence: the tail of `bun run check`, other test output. No screenshots of real data, no secrets. -->
