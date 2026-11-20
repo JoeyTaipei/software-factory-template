@@ -1,0 +1,9 @@
+[install]
+# Save exact versions ("1.2.3") instead of ranges ("^1.2.3").
+exact = true
+# Only install versions published at least 3 days ago (supply-chain protection).
+minimumReleaseAge = 259200
+
+[test]
+# Unit tests only; Playwright e2e tests live in e2e/ and run with `bun run test:e2e`.
+root = "./src"

@@ -1,0 +1,38 @@
+# Mutation testing with Stryker. Requires in the project:
+# - "@stryker-mutator/core" in devDependencies (`bun add -d @stryker-mutator/core`)
+# - stryker.config.json scoped to the property test file(s) and the code they cover
+# - a fixed fast-check seed in those tests (fc.configureGlobal({ seed: 42 }))
+# Stryker runs on Node.js (it crashes under the Bun runtime); its "command" runner then calls `bun test`.
+# The job fails when the score drops below thresholds.break in stryker.config.json.
+name: mutation
+
+on:
+  pull_request:
+    paths: ["src/**", "stryker.config.json"]
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to commit SHAs: tags can be moved, SHAs cannot.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - run: bun install --frozen-lockfile
+      - run: bunx stryker run stryker.config.json

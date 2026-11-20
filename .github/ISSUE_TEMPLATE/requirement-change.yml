@@ -1,0 +1,65 @@
+name: 需求修改 (Requirement change)
+description: 在寫 property 或 triage 時發現需求 infeasible / conflicting / uncheckable，記錄改寫（對應 traceability 的 Requirement changes 表）
+title: "[Req change] R"
+labels: ["requirement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        改寫規則：保留使用者的 underlying need，只改做不到或測不了的部分；改寫後仍要引用原本的訪談證據。
+        見 `property-testing-playbook.md` 第 4 步。合併後把這一列同步到 `traceability/<name>.md` 的 `## Requirement changes`。
+  - type: input
+    id: req_id
+    attributes:
+      label: 需求 ID 和原本的 issue
+      placeholder: "R3（#12）"
+    validations:
+      required: true
+  - type: dropdown
+    id: reason
+    attributes:
+      label: 為什麼要改
+      options:
+        - Infeasible（實作機制做不到）
+        - Conflicting（和另一條需求或另一位受訪者衝突）
+        - Uncheckable（寫不出 expect，判斷有爭議）
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: 原本的需求（P3 原文）
+      placeholder: AI 永遠不能刪掉重要檔案。
+    validations:
+      required: true
+  - type: textarea
+    id: revised
+    attributes:
+      label: 改寫後的需求
+      placeholder: 最後一條符合規則是 deny 的指令一定不會被執行；bash 的 catch-all "*" 設為 ask 時，沒被更具體規則允許的指令都要使用者核准。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 證據（為什麼做不到／衝突在哪／為什麼測不了）
+      description: 盡量附上實際驗證結果（輸入 → 實際輸出），或 property 的 shrunk counterexample。
+      placeholder: |
+        設定 {"bash": {"*": "allow", "rm *": "deny"}} 時，`find . -delete` → allow。
+        比對只看指令字串，無法判斷指令是否刪檔。
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: 保留的 underlying need（引用訪談編號）
+      placeholder: 'S-2「沒經過我同意不能刪東西」→ 由建議設定 {"bash": {"*": "ask", "rm *": "deny"}} 保證（App 層已驗證）；opencode 內建預設是 allow，所以是設定建議，不是預設保證。'
+    validations:
+      required: true
+  - type: textarea
+    id: followup
+    attributes:
+      label: 被放下的需求如何處理（衝突時必填；沒有就寫「無」）
+      placeholder: C-3 的 need（deny 不該被默默覆蓋）→ 新需求：被後面規則完全覆蓋的 deny 要顯示警告（#15）。
+    validations:
+      required: true

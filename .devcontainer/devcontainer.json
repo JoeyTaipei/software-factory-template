@@ -1,0 +1,13 @@
+{
+  "name": "my-startup-app",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "bun",
+  // Installs exactly what bun.lock says; fails instead of silently upgrading.
+  "postCreateCommand": "bun install --frozen-lockfile",
+  "forwardPorts": [3000],
+  "customizations": {
+    "vscode": {
+      "extensions": ["oxc.oxc-vscode", "esbenp.prettier-vscode", "ms-playwright.playwright"]
+    }
+  }
+}

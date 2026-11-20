@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": { "command": "bun test src/server.test.ts" },
+  "mutate": ["src/server.ts:1-6"],
+  "coverageAnalysis": "off",
+  "reporters": ["html", "clear-text", "progress"],
+  "thresholds": { "high": 90, "low": 70, "break": 60 }
+}
