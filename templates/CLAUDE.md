@@ -49,6 +49,7 @@ Do only what the task asks. An unrelated failure you notice: report it, don't fi
 ## How we work
 
 - TDD: failing test first, show it fails for the expected reason, commit it as `test:`, then code.
+- TypeScript: `/typescript-best-practices` (TSDoc spec on exported functions, tagged unions + `assertNever`, a validated type instead of a Requires at boundaries, no dropped promises).
 - Tests: partition each input by the spec and cover every part and its boundaries; name each test for what it covers; every bug gets a regression test named for it. No tautological test (expected value computed the way the code computes it: write the literal). No `as` in tests where a typed value or `fromPartial` works.
 - Branch per task from up-to-date `main`; Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`).
 - A behaviour change or a loosened control needs a dated `docs/decisions.md` entry in the same commit.

@@ -401,6 +401,7 @@ async function pingHealthchecks(): Promise<void> {
 - [ ] Commit `bun.lock` 和 `.env.example`；`.env` 放進 gitignore
 - [ ] Scripts：`dev`、`build`、`start`、`lint`、`typecheck`、`test`、`test:e2e`
 - [ ] Pre-commit 跑 lint，並實際 commit 一次確認會觸發
+- [ ] Lint 用 `oxlint --type-aware`（加 `oxlint-tsgolint`）開 `no-floating-promises`、`no-misused-promises`：故意寫一個沒 await 的 promise，看它失敗一次（MIT 6.102 Reading 15：`tsc` 抓不到被丟掉的 promise）
 - [ ] CI：frozen install → lint → typecheck → test → build；action 用 SHA 鎖定；有 timeout；最小權限
 - [ ] `main` 設定 branch protection
 - [ ] 第一個 E2E smoke test（對 fixture，不對真實系統）

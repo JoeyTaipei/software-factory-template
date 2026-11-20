@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Type-aware rules need `oxlint --type-aware` (the lint script) and the oxlint-tsgolint package.
+  // Why each rule exists: .claude/skills/typescript-best-practices/SKILL.md (rules table).
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-explicit-any": "error"
+  },
+  "overrides": [
+    {
+      // Exception: hook-command.ts is under .claude/hooks/, which only the owner edits.
+      // Reason: it reads settings.json with two `any` callbacks. Expires: the owner's next edit of that file
+      // (type the callbacks, e.g. `(m: { hooks: { command: string }[] })`, and delete this override).
+      "files": [".claude/hooks/hook-command.ts"],
+      "rules": { "typescript/no-explicit-any": "off" }
+    }
+  ]
+}

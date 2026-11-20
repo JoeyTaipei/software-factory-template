@@ -8,5 +8,5 @@ export function handleRequest(request: Request) {
 // Only start the server when this file is run directly (bun dev / bun start), not when imported by tests.
 if (import.meta.main) {
   const server = Bun.serve({ port: Number(process.env.PORT ?? 3000), fetch: handleRequest })
-  console.log(`Listening on ${server.url}`)
+  console.log(`Listening on ${server.url.href}`)
 }

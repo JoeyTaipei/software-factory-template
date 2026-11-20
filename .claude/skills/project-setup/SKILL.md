@@ -22,7 +22,8 @@ All under `/mnt/c/Users/JoeyWu/projects/Template`:
 |---|---|
 | `.devcontainer/Dockerfile` | Pinned toolchain: `oven/bun:1.3.14`, git, lcov, Playwright Chromium in `/ms-playwright`, Qlty |
 | `.devcontainer/devcontainer.json` | Builds the Dockerfile, runs `bun install --frozen-lockfile` after create, forwards port 3000 |
-| `package.json` | `packageManager: bun@1.3.14`, scripts `dev build start lint format typecheck test test:e2e check check:versions prepare` (`test` runs `bun test ./src ./scripts ./.claude/hooks`), exact devDependency versions |
+| `package.json` | `packageManager: bun@1.3.14`, scripts `dev build start lint format typecheck test test:e2e check check:versions prepare` (`lint` is `oxlint --type-aware`; `test` runs `bun test ./src ./scripts ./.claude/hooks`), exact devDependency versions (`oxlint-tsgolint` runs the type-aware rules) |
+| `.oxlintrc.json` | Lint rules beyond oxlint's defaults: no floating or misused promises, exhaustive switches, no `any`; exceptions carry a reason and an expiry. Why each rule: `.claude/skills/typescript-best-practices/SKILL.md` |
 | `bunfig.toml` | `[install] exact = true`, `minimumReleaseAge = 259200`; `[test] root = "./src"` (bare `bun test` sees only `src/`; use `bun run test`) |
 | `tsconfig.json` | `strict`, `noEmit`, `moduleDetection: force`, includes `src`, `scripts` and `.claude/hooks` |
 | `scripts/check-versions.ts` | Fails if Bun or Playwright versions differ between `package.json` and the Dockerfile |
@@ -48,7 +49,9 @@ All under `/mnt/c/Users/JoeyWu/projects/Template`:
 5. **Adapt scripts and CI to the project.** Every `run:` step in `ci.yml` must call a script that exists in `package.json`. Copy `templates/CLAUDE.md` to the project root as `CLAUDE.md` and fill every `<...>` (Now, Commands, Must never with what enforces each rule, Done means, How we work, Read before you start); don't write a CLAUDE.md from scratch. Copy `docs/decisions.md` too, and edit `scripts/risk-paths.json` so its high and protected paths name this project's sensitive folders (auth, payments, migrations, and anything that writes to an outside system).
 6. **Run the CI sequence locally with the pinned Bun**, in this order, and report each result: `bun run check:versions`, `bun install --frozen-lockfile`, `bun run lint`, `bun run typecheck`, `bun test`, `bun run build`.
    - If a step fails, check the plug before debugging code: `bun --version` vs `packageManager`, `Cannot find package` errors, stale `dist/`. Reinstall with the pinned Bun and rerun; only a failure that survives this is a code bug.
-7. **Prove each automation fires.** For every check you added, show one red run for the right reason and one green run (e.g. change a Dockerfile version to see check:versions fail, then revert). On GitHub, the user enables branch protection on `main` requiring the `check` job (web UI; you cannot do it from here).
+7. **Prove each automation fires.** For lint, plant a dropped promise (`async function save() {}` then a bare `save()` call) in a scratch file under `src/`: `bun run lint` must fail with `no-floating-promises`; delete the file and it passes. For every other check you added, show one red run for the right reason and one green run (e.g. change a Dockerfile version to see check:versions fail, then revert). On GitHub, the user enables branch protection on `main` requiring the `check` job (web UI; you cannot do it from here).
+
+8. **Optional: module boundaries** (once `src/` has more than a few modules that should only be used through their entry files). Copy `dependency-cruiser.config.cjs` from this skill's folder to the project root as `.dependency-cruiser.cjs` (keep its header and copy `LICENSE-pocock` next to it), set `PACKAGES_ROOT`, `bun add -d dependency-cruiser`, add a `lint:boundaries` script (`depcruise src`) and a step for it in `scripts/check.ts`. Each package under the root exposes only its root files; anything in a subfolder (`lib/`, `tests/`) is private. Prove it bites: pass on a clean example package, fail with `tests-through-entrypoints` after adding `import { impl } from "../lib/impl"` to its test, pass again after reverting. (Matt Pocock setup-ts-deep-modules; vocabulary in `/codebase-design`.)
 
 ## Hard rules
 
@@ -62,6 +65,7 @@ All under `/mnt/c/Users/JoeyWu/projects/Template`:
 - Validate data at runtime wherever it crosses a system boundary (env vars, HTTP bodies, scraped pages, LLM output). TypeScript types are erased at compile time and give no runtime protection.
 - Use `node:assert` only for internal invariants, never for external conditions (network, files, user input), and never put side effects inside `assert(...)`.
 - Do not mask symptoms: no empty `catch {}` or `.catch(() => {})` unless a comment states why the failure is expected.
+- Lint runs with `--type-aware`. Without it oxlint skips the promise and exhaustiveness rules silently and still exits 0.
 
 ## Known traps (each verified in the opencode repo)
 
@@ -73,6 +77,7 @@ All under `/mnt/c/Users/JoeyWu/projects/Template`:
 | Setting silently ignored | Set an extreme value and observe | `[test] timeout = 20` in `bunfig.toml` did not stop a 300 ms test on Bun 1.3.14 or 1.4.4; `bun test --timeout 20` did. Put timeouts in the script |
 | Hard-coded local paths | `grep -rn --include='*.ts' --include='*.json' --exclude-dir=node_modules --exclude-dir=test -e '/home/' -e 'C:\\Users' .` (expect some false positives in comments) | `packages/core/drizzle.config.ts:8` hard-codes `/home/thdxr/...` |
 | Lint not gating | Count warnings; make lint a required CI step | `bunx oxlint` reported 698 warnings and 2 errors (measured 2026-11-13) |
+| Type-aware rules silently off | Plant a dropped promise; run `bun run lint` | Template 2026-11-20: plain `oxlint` exit 0 on a bare `save()` call; `oxlint --type-aware` exit 1 with `no-floating-promises` and `no-misused-promises` |
 | Errors swallowed | Run the swallowed-errors grep below the table | 111 matches in `packages/opencode/src` (2026-11-17) |
 | Unchecked index access | Confirm `noUncheckedIndexedAccess` in `tsconfig.json` | Template scratch copy: `pos[0].length` on `string[]` → TS2532 with it, no error without it; at runtime `[1][5]` is `undefined`, `1/0` is `Infinity` |
 | Environment mistaken for code bug | `bun --version` vs `packageManager`; look for `Cannot find package` | Host Bun 1.4.4 plus a missing `effect` package made desktop typecheck fail with TS2307 (2026-11-13) |
@@ -87,12 +92,16 @@ Swallowed-errors grep: `grep -rnE 'catch \{\s*\}|\.catch\(\(\) => (undefined|\{\
 - Pinned SHAs match their tags (`git ls-remote`): `actions/checkout` `34e1148…` = `v4.3.1`; `oven-sh/setup-bun` `0c5077e…` = `v2.2.0`.
 - Without a `.gitignore`, oxlint also scanned `node_modules` (27,703 warnings).
 
+- 2026-11-20, Template on Windows: oxlint 1.60.0 + oxlint-tsgolint 0.20.0 type-aware; a planted dropped promise and an async `forEach` callback failed lint (2 errors), removing them passed (0 errors).
+- 2026-11-20, scratch project with dependency-cruiser 18.7.2 and this folder's config: clean example passed, a test importing `../lib/impl` failed with `tests-through-entrypoints` (exit 1), reverting passed.
+
 ## Not verified yet (say so if relevant)
 
 - Building the dev container image (`docker build`), including the Playwright and Qlty install lines in the Dockerfile.
 - The Template's `ci.yml` running on GitHub-hosted runners.
 - That `minimumReleaseAge` actually blocks a fresh release (opencode uses it; not tested here).
 - Branch protection setup.
+- The type-aware lint on GitHub's Linux runners (the lockfile carries the linux-x64 `@oxlint-tsgolint` binary, not yet run there).
 
 ## Done when
 
