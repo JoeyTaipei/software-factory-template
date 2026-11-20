@@ -1,0 +1,28 @@
+{
+  "$comment": "Path table for scripts/risk.ts. Globs are repo-relative (Bun.Glob syntax); the first matching tier wins, highest first. Edit per project: add every folder that handles auth, money, schema or an outside system. 'protected' PRs are merged only by the owner, never by /verify-pr.",
+  "high": [
+    { "glob": "**/auth/**", "why": "authentication and sessions" },
+    { "glob": "**/payments/**", "why": "money moves" },
+    { "glob": "**/billing/**", "why": "money moves" },
+    { "glob": "**/migrations/**", "why": "database schema" },
+    { "glob": ".github/workflows/**", "why": "CI" },
+    { "glob": ".claude/**", "why": "agent permissions, hooks, skills" },
+    { "glob": "scripts/check.ts", "why": "the check (= CI)" },
+    { "glob": "scripts/risk.ts", "why": "the risk rules" },
+    { "glob": "scripts/risk-paths.json", "why": "the risk rules" }
+  ],
+  "medium": [
+    { "glob": "src/**", "why": "product code" },
+    { "glob": "scripts/**", "why": "tooling code" },
+    { "glob": "package.json", "why": "dependencies and scripts" },
+    { "glob": "bun.lock", "why": "dependencies" }
+  ],
+  "protected": [
+    ".claude/hooks/**",
+    ".claude/settings*.json",
+    ".claude/skills/verify-pr/**",
+    ".github/workflows/**",
+    "scripts/risk-paths.json"
+  ],
+  "largePr": 400
+}
