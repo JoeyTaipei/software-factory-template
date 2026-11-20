@@ -94,7 +94,7 @@
    |---|---|
    | Low（文件、只有測試、不碰管控的工具） | `bun run check` 和 `/verify-pr` 以外不再 review |
    | Medium（`src/`、`scripts/` 的其他改動） | session 裡跑一次 `/agent-skills:review`，並對照 `team-process-playbook.md` 的 **MIT 6.102 PR review 檢查清單**，這就是 medium 的 review |
-   | High（auth、付款、migration、CI、`.claude/`、對外部系統的寫入） | 一次 **second-model review**（下面附錄），加上 MIT 檢查清單 |
+   | High（auth、付款、migration、CI、`.claude/`、對外部系統的寫入） | 一次 **second-model review**（下面附錄），加上 MIT 檢查清單；碰到 auth、付款或對外部系統的寫入時，再加跑一次內建的 `/security-review` |
 
    - Reviewer 對每個 finding 用兩個 1–5 分評分：**傷害**和**可能性**。任何可能打破 Must-never 規則的，不管多不可能，都是 must-fix。
    - 寫程式的 session 對每個 finding 回一行：**must-fix 或想太多**，以及理由。must-fix 修一次，把分類表貼進 PR。

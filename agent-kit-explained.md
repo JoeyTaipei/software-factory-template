@@ -245,7 +245,7 @@ flowchart TD
 
 - **路徑表是設定檔**（`risk-paths.json`），每個專案開始時改一次，不用改程式。
 - **Review 只做一輪。** 被要求找 bug 的 reviewer 一定找得到東西，多輪只會增加雜訊。每個 finding 寫的人回一行「must-fix 或想太多」。
-- **High risk 用一個沒看過這段程式的新 sub-agent**：寫程式那個 session 的 context 很長，盲點也一起帶著。PO Agent 裡，這個 review 抓到過一個 session 自己的測試全過、卻真實存在的安全漏洞。
+- **High risk 用一個沒看過這段程式的新 sub-agent**：寫程式那個 session 的 context 很長，盲點也一起帶著。PO Agent 裡，這個 review 抓到過一個 session 自己的測試全過、卻真實存在的安全漏洞。同一個 PR 碰到 auth、付款或對外部系統的寫入時，再加跑一次 Claude Code 內建的 `/security-review`：它專找安全問題，看的角度和 `pr-reviewer` 不同，成本又低。
 - **Protected 檔案只有你能 merge**：這些檔案決定「Claude 能做什麼」，讓 Claude 自己 merge 等於讓它改自己的權限。
 
 ---
