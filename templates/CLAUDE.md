@@ -65,4 +65,4 @@ Do only what the task asks. An unrelated failure you notice: report it, don't fi
 - What the product promises (types, operations, routes, boundaries): `docs/spec.md`; architecture and why: `docs/spec.md` → Architecture, `docs/decisions.md` (newest first)
 - How a task flows from plan to merge: `agent-workflow-playbook.md`
 - Current task: `tasks/plan.md`, `tasks/todo.md` (solo) or the linked Issue (team)
-- Skills: `/verify-pr`, `/quick-check`, `/diagnosing-bugs` (any bug: reproduce first), `/refactor-with-safety-net`, `/property-testing`, `/team-process`
+- Skills: `/verify-pr`, `/quick-check`, `/diagnosing-bugs` (any bug: reproduce first), `/grilling` (stress-test a plan), `/codebase-design` (module interfaces and seams), `/refactor-with-safety-net`, `/property-testing`, `/team-process`

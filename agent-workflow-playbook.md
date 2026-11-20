@@ -88,7 +88,7 @@
 
 0. **決策批次（每個階段或每週開始時）**：等你回答是整個流程最慢的一段，所以 advisor 先把接下來幾個任務裡「要問 owner」的點一次問完（一個 AskUserQuestion，最多四題，每題附建議），寫進 `docs/decisions.md`，再開工。每個任務的說明帶著 **已決定** 的答案，session 就不用再停下來問。真的遇到沒人預料到的選擇時才問，那是例外。
 1. **開始**：advisor 從最新的 `main` 開一個任務 session，**在自己的 worktree**。一個 session 一個任務；同一批檔案的小修可以合併，無關的工作不行。寫程式時跑 `/quick-check`（幾秒內，只跑改到的檔案；不是 gate）。
-2. **先研究、先計畫，再寫程式**：session 讀任務、相關程式碼和 spec，用幾行說明要改什麼、怎麼證明。設計上的選擇**一次問一題**，附建議。決定寫進 PR 的 Intent，不只留在聊天裡。設計討論很長時，先 compact，並說明要保留什麼（「保留：決定、檔案、測試計畫」）。
+2. **先研究、先計畫，再寫程式**：session 讀任務、相關程式碼和 spec，用幾行說明要改什麼、怎麼證明。設計上的選擇**一次問一題**，附建議。計畫有好幾個互相牽動的決定時，用 `/grilling` 一輪一輪問完；要決定模組的介面或測試接縫（seam）時，用 `/codebase-design` 的詞彙（deep module、seam、adapter）。（Matt Pocock）決定寫進 PR 的 Intent，不只留在聊天裡。設計討論很長時，先 compact，並說明要保留什麼（「保留：決定、檔案、測試計畫」）。
 3. **先寫測試**，有預算：
    - 用最少的測試釘住驗收條件和 Must-never 的點。不寫重述實作的測試，不 mock 自己的程式碼；假物件只用在邊界（外部網站、時鐘、網路）。
    - **照 spec 切 partition**（MIT 6.102 Reading 2）：每個輸入依 spec 分成互不重疊、合起來完整的幾塊，每塊加上邊界值各至少一個測試；不做所有組合。測試檔開頭一段 `// Testing strategy` 列出 partition，每個測試名稱寫它涵蓋哪一塊（`covers: empty list`、`covers: amount at the limit`）。
