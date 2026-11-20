@@ -81,11 +81,18 @@ export function table(rows: Row[]): string[] {
 if (import.meta.main) {
   const weeks = Number(process.argv[2] ?? 4)
   if (!Number.isInteger(weeks) || weeks < 1) throw new Error("usage: bun scripts/metrics.ts [weeks]")
-  const fields = "number,title,createdAt,mergedAt,comments,reviews,commits"
-  const gh = Bun.spawnSync(["gh", "pr", "list", "--state", "merged", "--limit", "300", "--json", fields])
-  if (gh.exitCode !== 0) {
-    console.log(`metrics: gh pr list failed (${gh.stderr.toString().trim()})`)
-    process.exit(2)
+  const gh = (...args: string[]) => {
+    const run = Bun.spawnSync(["gh", ...args])
+    if (run.exitCode !== 0) {
+      console.log(`metrics: gh ${args.slice(0, 2).join(" ")} failed (${run.stderr.toString().trim()})`)
+      process.exit(2)
+    }
+    return JSON.parse(run.stdout.toString())
   }
-  console.log(table(summarize(JSON.parse(gh.stdout.toString()), weeks)).join("\n"))
+  // Two steps: asking `pr list` for commits too exceeds GitHub's GraphQL node limit
+  // at a few dozen PRs, so list the merged PRs first, then fetch details per PR.
+  const since = summarize([], weeks)[0]!.week
+  const listed: Pr[] = gh("pr", "list", "--state", "merged", "--limit", "500", "--search", `merged:>=${since}`, "--json", "number,title,createdAt,mergedAt")
+  const prs = listed.map((pr) => ({ ...pr, ...gh("pr", "view", String(pr.number), "--json", "comments,reviews,commits") }))
+  console.log(table(summarize(prs, weeks)).join("\n"))
 }
