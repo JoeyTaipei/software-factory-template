@@ -159,6 +159,9 @@ flowchart LR
 - [ ] 沒有通用邏輯已經處理過的特例分支；函式一個畫面看得完；一個變數只做一件事；名字要能自我說明（不要叫 `tmp`、`data`）
 - [ ] 從網路或 AI 改寫來的程式碼，要加註出處（來源網址）
 - [ ] 實作某個 interface 時，要符合文件寫的行為規格，不能只是型別對得上（compiler 只檢查 signature）
+- [ ] **共用狀態**：「先讀、判斷、再寫」改成資料那一端不可分割的操作（條件式更新、unique constraint、idempotency key），不是在程式裡先查再寫
+- [ ] **`await`**：必須連續完成的區塊裡沒有 `await`（加註 `// no await here`）；等待之後重新讀取並重新檢查，不用等待前讀到的值
+- [ ] **Handler**：沒有吃 CPU 的同步工作；GET 沒有副作用；會改外部狀態的 POST 不會被盲目重送；錯誤回乾淨的 500，不帶 stack trace
 
 **介面先行（只用在關鍵邊界）**：兩張任務會在外部邊界碰頭時（供應商／ERP API、資料庫、LLM provider、email），先 merge 一個 interface 加一個 factory function（`makeX(): X`），兩邊再各自實作。呼叫端不直接 `new` 具體的 class；測試則用同一個 interface 的假實作。一般的 class 不需要這樣做。
 

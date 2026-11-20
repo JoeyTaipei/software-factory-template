@@ -389,6 +389,20 @@ async function pingHealthchecks(): Promise<void> {
 | Check the plug（Reading 13） | Baseline 失敗時，先比對 `bun --version` 和 `packageManager`、看有沒有 `Cannot find package`，用 pin 住的 Bun 重裝後再跑一次，才當成程式的 bug | 2026-11-13 host 上的 Bun 1.4.4 加上缺少 `effect`，讓 desktop typecheck 出現 TS2307，原因在環境，不在程式 |
 | 不掩蓋症狀（Reading 13） | 不要寫空的 `catch {}`；`assert` 只用來檢查內部 invariant，外部失敗用 exception 處理 | opencode `src` 有 111 處吞掉錯誤（2026-11-17 用 grep 計算） |
 
+### MIT 6.102 延伸：並行和 web route
+
+`fc.scheduler()` 只抓得到同一個行程裡的 `await` 交錯；兩個 request、兩個 worker 或兩台機器同時改同一筆資料時，要靠資料所在的地方（資料庫、外部 API）保證不可分割。
+
+| 概念（出處） | 做法 | 怎麼確認 |
+|---|---|---|
+| Check-then-act 要在資料那一端做成不可分割（Reading 14） | 不要「先讀、判斷、再寫」。改用一個條件式更新（`UPDATE po SET status='booked' WHERE id=? AND status='open'`，看受影響的列數）、unique constraint（重複的那筆直接被拒絕），或對外部 API 送 idempotency key | 一個測試同時送兩個一樣的 request，斷言只有一筆成功、另一筆得到明確的 409 或 `already booked` |
+| 不可被打斷的區塊裡沒有 `await`（Reading 16） | 每個 `await` 都會讓別的程式先跑。「讀、改、寫」必須連續完成的區塊，中間不放 `await`，並加註 `// no await here`；必須等待時，等完**重新讀取並重新檢查**，再一次改完 | `fc.scheduler()` 測試（`mutation-testing-playbook.md`）；review 時看註解 |
+| Handler 裡沒有吃 CPU 的同步工作（Reading 17） | 一個 event loop：一個 request 算 2 秒，其他 request 全部等 2 秒。大的計算、壓縮、解析移到 worker 或背景工作，或切成小段 | 對那個 route 量回應時間，同時打一個 `/health` 看會不會被卡住 |
+| GET 沒有副作用，POST 不盲目重送（Reading 18） | GET 只讀，重複呼叫結果一樣；會改外部狀態的 POST 帶 idempotency key，送出後狀態不明時先查詢再決定要不要重送 | 每個 route 在 `docs/spec.md` 有一段（method、參數、status codes） |
+| 乾淨的 500（Reading 18） | Handler 最外層接住錯誤，回一個通用訊息加 request id；stack trace、內部路徑、secret 只進 log，不進回應 | 一個測試讓 handler 丟錯，斷言回應是 500、body 不含 `at ` 或檔案路徑 |
+
+參考：[Reading 14](https://web.mit.edu/6.102/www/sp26/classes/14-concurrency/)、[Reading 16](https://web.mit.edu/6.102/www/sp26/classes/16-mutual-exclusion/)、[Reading 17](https://web.mit.edu/6.102/www/sp26/classes/17-callbacks-guis/)、[Reading 18](https://web.mit.edu/6.102/www/sp26/classes/18-message-passing-networking/)
+
 參考：[Reading 1](https://web.mit.edu/6.102/www/sp26/classes/01-static-checking/)、[Reading 6](https://web.mit.edu/6.102/www/sp26/classes/06-abstract-data-types/)（最後的 testing 一節只讀到摘要）、[Reading 13](https://web.mit.edu/6.102/www/sp26/classes/13-debugging/)
 
 ---
@@ -406,5 +420,6 @@ async function pingHealthchecks(): Promise<void> {
 - [ ] `main` 設定 branch protection
 - [ ] 第一個 E2E smoke test（對 fixture，不對真實系統）
 - [ ] 錯誤追蹤（例如 Sentry）和結構化 log
+- [ ] 共用資料的 check-then-act 在資料庫做（條件式更新或 unique constraint），有一個同時送兩次的測試；handler 最外層回乾淨的 500
 - [ ] Booking：每筆預約有 idempotency key；retry 有次數上限；送出後狀態不明時，先查詢再決定要不要重試
 - [ ] Chatbot：Golden Q&A 測試集；standards 版本寫在 metadata；計算用 pure function 並附單位

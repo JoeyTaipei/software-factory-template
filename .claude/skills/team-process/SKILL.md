@@ -45,6 +45,9 @@ Reviewer comments on each item that applies; the author fixes or replies before 
 - No special-case branch the general path already covers; functions fit on one screen; one purpose per variable; descriptive names (no `tmp`, `data`).
 - Code adapted from the web or an AI answer carries a provenance comment (source URL).
 - A new implementation of an interface satisfies the documented spec, not just the signature (the compiler checks signatures only).
+- Shared state: no read-check-write in code; the check and the write are one atomic operation where the data lives (conditional update, unique constraint, idempotency key).
+- `await`: no `await` inside a block that must not be interrupted (mark it `// no await here`); after any `await`, re-read and re-check before acting.
+- Handlers: no CPU-heavy synchronous work; GET has no side effects; a POST that changes outside state is never blindly resent; errors return a clean 500 with no stack trace.
 
 ## Verified (2026-11-16 to 2026-11-17)
 
