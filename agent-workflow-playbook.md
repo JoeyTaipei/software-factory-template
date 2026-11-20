@@ -80,7 +80,8 @@
 3. **先寫測試**，有預算：
    - 用最少的測試釘住驗收條件和 Must-never 的點。不寫重述實作的測試，不 mock 自己的程式碼；假物件只用在邊界（外部網站、時鐘、網路）。
    - 測試 commit 成 `test:` 就繼續，不停下來等 review。只有測試逼出一個屬於 owner 的行為選擇時才停下來問。
-   - Bug 先重現：一個會失敗的測試。
+   - **修 bug 照 `/diagnosing-bugs`**（不只是測試抓到的 bug，也包括使用者或 production 回報的）：先做出一個會在這個 bug 上變紅的指令（測試、curl、腳本），縮到最小，列 3–5 個可證偽的假設再動手；修好之前不改程式。那個最小重現變成以 bug 命名的 regression test，**自己一個 `test:` commit**，在 fix 之前；修完 grep 同樣的寫法，找類似的 bug，在 PR 裡列出（這次修或開後續任務）。
+   - **兩次修正都失敗、而且它們有同一個前提時**：先停。把那個前提寫成一句話，直接測它（找一個前提錯了結果就會不同的觀察），再寫下一個修正。（Lauren Tan，pstack attack-the-premise）
    - 重構先證明測試真的守得住：用 1–2 個手寫 mutant（`/refactor-with-safety-net` 第 3 步）。
 4. **寫程式**直到 `bun run check` 印出 `check: all passed`、任務的測試通過，而且 `test:` commit 之後沒有再改過任何測試。
 5. **證據和風險**：開 PR 前寫好四段：
