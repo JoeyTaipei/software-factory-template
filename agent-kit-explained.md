@@ -236,7 +236,7 @@ flowchart TD
     H & M & L --> MAX["最高的那個檔案決定整個 PR"]
     MAX --> RL{"等級"}
     RL -->|low| V0["不另外 review<br/>只靠 check + /verify-pr"]
-    RL -->|medium| V1["/agent-skills:review<br/>+ MIT 6.102 檢查清單"]
+    RL -->|medium| V1["code-review-and-quality skill<br/>+ Spec pass + MIT 6.102 檢查清單"]
     RL -->|high| V2["pr-reviewer：乾淨的 sub-agent<br/>做一次 second-model review"]
     T --> P{"有 protected 檔案？<br/>hooks、settings、verify-pr、CI"}
     P -->|有| J["只有你能 merge"]
