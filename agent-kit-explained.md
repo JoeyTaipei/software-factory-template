@@ -50,6 +50,7 @@ flowchart TB
 | `agent-workflow-playbook.md` | **人** | 想知道「一個任務怎麼從計畫走到 merge」 |
 | `production-playbook.md` 階段 11 | **人** | 只有無人值守的排程工作才需要 |
 | `templates/python/xdist_guard.py` | **人**（複製到 Python 專案） | 開 Python 專案、要平行跑測試時 |
+| `START-NEW-PROJECT.md` | **人** | 用 Template 開一個新專案時，從頭照著做 |
 | 這份教學 | **人** | 現在 |
 
 **一句話**：Claude 只被「強迫」讀一份短的 `CLAUDE.md`；其他規則要嘛是 Claude 需要時叫出來的 skill，要嘛根本不用讀，因為機器會擋。
