@@ -45,6 +45,8 @@
 - **ask**：開 issue、改 PR、`git checkout`／`reset`／`stash`、`bun add` 這類有副作用但可復原的動作。
 - **deny**：會刪資料或繞過 review 的動作：`git reset --hard`、`clean`、`restore`、`rebase`、`branch -D`、force push、push 到 `main`、`gh api` 寫入、`rm -rf`、讀 `.env`。
 - ⚠️ **ask 規則在 Desktop 的 auto mode 下不會跳出確認（2026-11-19 在 PO Agent 實測）**，等於直接放行。所以**真正危險的指令一律放 deny，不要放 ask**。
+- 每條規則都要親眼看它生效一次：一個被拒絕、一個被允許（P1A 的「先紅再綠」）。
+- 允許規則要 commit 在 `.claude/settings.json`：`settings.local.json` 不會跟到 worktree 裡的任務 session。
 - `PowerShell` 整個 deny：`guard-bash` 只看 Bash 指令，若允許 PowerShell，等於多一條沒有守衛的路。
 - Hooks 是純 JavaScript（`.mjs`，型別寫在 JSDoc，`tsc` 會檢查），有 node 就用 node，沒有才用 bun。原因（2026-11-20 實測）：Windows 上 bun 1.3.14 每跑一個腳本要約 31 秒，node 只要 0.2 秒；而 Ubuntu 套件庫的 Node 22 完全不能跑 `.ts`，所以 hook 不能寫成 TypeScript。兩者都 fail closed（hook 跑不起來就擋下）。
 - 需要 Node ≥ 18 或 bun。兩者都沒有時，這個 repo 裡的每個 Bash 和 Edit 都會被擋下，這是刻意的。
@@ -123,6 +125,26 @@
 - [ ] **新畫面或新流程**：同一個任務裡更新功能地圖（screen map）或對應文件。
 - [ ] **要擴大自動化之前**（更寬的 auto-merge、新的無人值守排程）：內圈是否已經乾淨，沒有任何問題還只能靠讀 diff 抓到？
 - [ ] **每個階段一次**：列出出現超過一次的 review finding，每一個都變成一個檢查。
+- [ ] **要讓測試變快之前**：先量（`bun test` 每個檔案的時間），找出真正慢的原因再動手。PO Agent 以為是瀏覽器啟動慢，量了才發現是失敗路徑的真實 timeout；真正有效的是平行化（19.5 分 → 約 4 分）。
+- [ ] **會操作真實共用外部系統的測試（一個測試站、一個帳號）絕不平行跑**：用程式強制，不靠文字規則；而且要測「這個防護在真正的 repo 裡有接上」，不只在假專案裡測。（PO Agent PR 136：防護在假專案裡全過，但 repo 裡根本沒註冊，是 second-model review 抓到的。）`bun test` 預設一次跑一個檔案，所以 TS 專案只要別對這些測試開 `test.concurrent`；Python 專案用 pytest-xdist 時，複製 `templates/python/xdist_guard.py` 和它的測試。
+- [ ] **每個用 tuple／allowlist／denylist 表達的安全不變式**：對清單裡每個成員各有一列 table-driven 測試，再加一個測試確認清單本身的成員剛好是預期的那些（刪掉一個成員也會被抓到）。Mutation testing 在 PO Agent 找到兩個 line coverage 看不到的洞，都是這種清單。
+- [ ] **Equivalent mutant**（改了但行為看不出差別）：記一行「為什麼等價」，不要追。
+- [ ] **外部系統的假物件只放一處**（例如 `src/testing/fakes/`），不要每個測試檔各寫一份。
+- [ ] **型別**：`tsc --noEmit` 開 strict；`@ts-ignore`／`@ts-expect-error` 一定要附原因，新程式碼從 strict 開始。
+- [ ] **平行的 PR 改到同一份文件**（`docs/decisions.md`、這份手冊）：一次 merge 一個，後面的先合併 `main` 再驗。
+- [ ] **每次 Claude Code 更新後**：各跑一個應被 deny 和應被 allow 的指令，確認權限還照設定運作。
+- [ ] **平行的 PR 常互相衝突的地方**：每個檔案開頭的「updated <日期>」行、spec 的版本號行。不要放這種行，歷史交給 git 和 `docs/decisions.md`。
+
+## 10. 下一步（還沒做，等真的需要時再做）
+
+和 Software Factory 一講比較後找到的缺口，依值得程度排：
+
+- **Agent 自己能重置的測試環境**：不必等人重置，才能讓 agent 自己驗證到底。
+- **每週從 `gh` 算一次工廠指標**：cycle time、每個 PR 需要人碰幾次、事後修補的 PR 數。不要算程式行數或 token。
+- **把警報變成提案的任務**：失敗的排程工作開出的 issue，自動變成一張待辦卡。
+- **流程規則放在 repo 裡**，不要只放在 Claude 的 memory 檔。
+
+對一個人來說太重、先不做：用 PR 歷史當 benchmark 重播、會自己改工廠的 observer agent、Slack／Linear 進件、每次執行都跑 LLM judge。
 
 ---
 

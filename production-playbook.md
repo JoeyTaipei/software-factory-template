@@ -328,6 +328,13 @@ async function pingHealthchecks(): Promise<void> {
 
 4. 親眼確認它真的會叫：暫停排程一個週期，等 email 寄到，再恢復。
 
+**PO Agent 學到的（2026-11）**：
+
+- 一次作業系統更新把執行排程的服務帳號登出，工作因此靜靜停了大約 15 個工作小時，沒有任何錯誤。規則：只有服務帳號保持登入；任何重開機後，用那個帳號解鎖一次。
+- 監控必須在機器**外面**（Healthchecks.io 這種），機器自己停了就沒辦法自己回報。
+- GitHub Actions 的 `schedule` 只是盡力而為（實測大約一天一次），而且 repo 60 天沒有活動就會被停用，所以只能當備援，不能當主要的心跳。
+- 換手時寫一份 handover（現況、最近的停機、警報、下一步、還沒回答的問題），給下一個 advisor 或下一個人。
+
 **Ops runbook 骨架**（`docs/ops-runbook.md`，出事時照著做，不是平常讀的）：
 
 ```markdown
