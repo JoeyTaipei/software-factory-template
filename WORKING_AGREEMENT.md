@@ -17,7 +17,7 @@
 - 每個 Sprint 結束：寫 Keep／Start／Stop 回顧（範本見下方）
 
 ## 4. 分工與角色
-- 一次只做一張 In Progress 的卡
+- 一次只做一張 In Progress 的卡（Claude Code 的任務 session 最多同時 2 個，各自一個 worktree，見 `agent-workflow-playbook.md` 第 6 節）
 - 每張卡：一個 branch → 一個 PR → `Closes #N`
 - （團隊版）誰負責主持會議、誰做紀錄、怎麼輪替？
 
