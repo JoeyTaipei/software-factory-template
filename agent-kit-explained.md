@@ -44,6 +44,7 @@ flowchart TB
 | `.claude/agents/pr-reviewer.md` | **Claude**（另一個乾淨的 sub-agent） | 只有 high risk 的 PR |
 | `scripts/check.ts`（`bun run check`） | **機器**（人和 Claude 都會叫它） | 開 PR 前、CI 每個 commit |
 | `scripts/risk.ts` + `risk-paths.json` | **機器**；`risk-paths.json` 由**人**每個專案改一次 | 開 PR 前、`/verify-pr` 裡 |
+| `scripts/metrics.ts` | **機器**算，**人**看 | 每週一次，貼進回顧 |
 | `.github/workflows/ci.yml`、`pr-check.yml` | **機器**（GitHub） | 每個 PR |
 | `.github/pull_request_template.md` | **人／Claude 填**，`pr-check` 和 `/verify-pr` 檢查 | 開 PR 時 |
 | `agent-workflow-playbook.md` | **人** | 想知道「一個任務怎麼從計畫走到 merge」 |
@@ -305,12 +306,46 @@ flowchart LR
 
 ---
 
-## 10. 這套設計還沒做的事
+## 10. 外部的「軟體工廠」產品：能拿來用嗎？
+
+2026-11 看過的五個。結論：**產品本身都不需要**，Claude Code 的 worktree session 加上這套 Template 已經涵蓋一個人需要的部分；但有三個做法值得借，已經收進手冊。
+
+| 名稱 | 它是什麼 | 能直接用嗎 | 借了什麼 |
+|---|---|---|---|
+| Warp Factories 範例（issue → PR） | 用設定檔和 Markdown 定義的 agent 流水線：foreman 分派、implementer 寫、另一個模型 review，人 merge | 要 Warp 帳號和雲端 runner；和 Claude Code 重疊 | 沒有新東西：review 只回報不留言、findings 分「明確」和「需判斷」、人或 `/verify-pr` 才 merge，這裡都有了 |
+| Software Factory（Ona） | 一個完全由 agent 寫的筆記 app 的公開案例，有 17 個自動化和公開儀表板 | 只能看，不是工具 | **每週工廠指標**（手冊第 10 節）；它的 Post-Merge Verifier 對應我們的 merge 後抽查 |
+| OpenInspect | 開源（MIT）、可自架的背景 agent 平台，跑在雲端 sandbox | 可以，但要 Cloudflare + Modal，對一個人太重 | **setup／start／reset 分開**的環境腳本（手冊第 11 節） |
+| Warpbench | Warp 拿過去的任務重播，比較不同模型的正確率和成本 | 要申請；一次完整執行花了兩千多美元 | 只在換模型或大改 skills 時，挑 10 個舊 PR 做迷你版（手冊第 12 節，先不做） |
+| Replit Agent | 從對話直接做出並部署 app 的平台，會自己開瀏覽器測 | 適合快速做原型，不適合這套 repo 流程 | 「agent 自己開瀏覽器驗證」已經在倒金字塔第 3 層和 feature map |
+
+## 11. 原本缺的兩件事，現在怎麼補
+
+```mermaid
+flowchart LR
+    subgraph M["每週工廠指標"]
+        direction TB
+        M1["bun scripts/metrics.ts"] --> M2["每週一列：merged、cycle time、<br/>touches/PR、no-touch、fix PRs"]
+        M2 --> M3["貼進回顧，看趨勢"]
+        M3 --> M4["touches/PR 沒降？<br/>糾正還停在文字層 → 糾正階梯"]
+    end
+    subgraph R["Agent 自己重置測試環境"]
+        direction TB
+        R1["bun run reset"] --> R2{"目標是 localhost<br/>而且名稱含 test？"}
+        R2 -->|否| R3["拒絕，說為什麼"]
+        R2 -->|是| R4["從 commit 的種子資料還原"]
+        R4 --> R5["agent 自己跑 e2e 到底"]
+    end
+```
+
+- **每週指標**：`scripts/metrics.ts` 用 `gh` 算。最重要的一欄是 **touches/PR**（每個 PR 被人碰幾次）。它能算得準，靠的是這套設計本來就有的兩件事：agent 從不在 PR 上留言，agent 的 commit 都帶 Claude 的 co-author 行。所以 PR 上任何留言、review 或沒帶那一行的 commit，都是人做的。在 PO Agent 實際跑過：4 週 115 個 PR，每週有 66–90% 完全沒人碰就 merge。
+- **可重置的測試環境**：一個 `bun run reset`。關鍵的設計是**先檢查目標再動手**：只要連線不是本機、或資料庫名稱不含 `test`，就拒絕。agent 可以隨時清資料，但永遠清不到正式資料。每個 worktree 自己一套資料庫，兩個 session 不會互相清掉。
+- **不能重置的外部系統**（共用測試站）還是靠原本的「不平行跑 + 跨 session lock」，再加上每個測試自己建、自己清它的資料。
+
+## 12. 這套設計還沒做的事
 
 誠實列出來，免得以為它很完整：
 
-- 沒有 agent 可以自己重置的測試環境。
-- 沒有每週的工廠指標（cycle time、每個 PR 需要你碰幾次）。
+- 可重置測試環境目前只是約定和範例做法，Template 本身沒有資料庫，所以沒有一支真的 `reset` 腳本；每個專案要自己寫，而且要有一個「拒絕非測試目標」的測試。
 - 在 Windows 上，bun 啟動慢 31 秒的原因還沒找到；hooks 用 node 繞過了，但 `bun run check` 本身在這台電腦上仍要約 5 分鐘（Linux 上幾秒）。
 - Hook 只比對文字，一定繞得過；它是後盾，不是保證。
 
@@ -327,3 +362,4 @@ flowchart LR
 5. Claude 第二次忘記某條規則。你的第一個反應應該是在 `CLAUDE.md` 加一行嗎？如果不是，應該先問什麼？
 6. `--match-head-commit` 防的是哪一種情況？
 7. low 風險的 PR 自動 merge 之後，誰在看它？抽查時發現一段寫得不好的程式，為什麼不直接手改就好？
+8. `metrics.ts` 為什麼能分辨「人碰過」和「agent 自己做的」？如果 advisor 開始在 PR 上留言，這個指標會怎樣？
