@@ -102,7 +102,7 @@ quadrantChart
 | 項目 | 自動化？ | 檔案 | 原因 |
 |---|---|---|---|
 | Issue 欄位（時數、尺寸、依賴、驗收條件） | ✅ | `.github/ISSUE_TEMPLATE/*.yml` | 表單強迫填完，不會漏 |
-| PR 一定要連 Issue、一定要寫怎麼測 | ✅ | `.github/pull_request_template.md`、`.github/workflows/pr-check.yml` | 忘記就紅燈 |
+| PR 一定要寫 Intent、Risk 和怎麼測；團隊專案要連 Issue | ✅ | `.github/pull_request_template.md`、`.github/workflows/pr-check.yml` | 少一段就紅燈；沒寫 `Closes #N` 只提醒 |
 | Labels、Milestones（Sprint 1／2／Stretch） | ✅ | `.github/workflows/setup-labels.yml` | 每個新專案都一樣，點一下就好 |
 | merge 後 Issue 自動關閉 | ✅ | GitHub 內建（`Closes #N`） | 不用寫程式 |
 | 新 Issue 自動進看板、關閉後自動移到 Done | ✅ | 看板內建 Workflows（見步驟 3） | 不用寫程式 |

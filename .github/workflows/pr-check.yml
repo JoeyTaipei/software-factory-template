@@ -1,4 +1,5 @@
-# 檢查每個 PR：有連結 Issue（Closes #N），而且有寫「如何測試」。
+# 檢查每個 PR 的描述：Intent、Risk、「如何測試」三段都有寫。
+# 'Closes #N' 可省略（個人專案用 tasks/plan.md，不一定有 Issue），缺少時只提醒。
 name: pr-check
 
 on:
@@ -18,13 +19,18 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: |
           fail=0
+          # 一段的內容：標題之後、下一個 ## 之前，去掉空行和單行的 <!-- 註解 -->。
+          section() {
+            awk -v h="$1" 'index($0, h) == 1 {f=1; next} /^## /{f=0} f' <<<"$BODY" \
+              | grep -vE '^\s*$|^\s*<!--.*-->\s*$' || true
+          }
+          for heading in "## Intent" "## Risk" "## 如何測試"; do
+            if [ -z "$(section "$heading")" ]; then
+              echo "::error::請填寫「$heading」段落"
+              fail=1
+            fi
+          done
           if ! grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) +#[0-9]+' <<<"$BODY"; then
-            echo "::error::PR 描述要有 'Closes #<issue 編號>'"
-            fail=1
-          fi
-          testing=$(awk '/^## 如何測試/{f=1;next} /^## /{f=0} f' <<<"$BODY" | grep -vE '^\s*$' || true)
-          if [ -z "$testing" ]; then
-            echo "::error::請填寫「## 如何測試」段落"
-            fail=1
+            echo "::notice::沒有 'Closes #<issue 編號>'：團隊專案請連結 Issue；個人專案請在 Intent 寫任務編號"
           fi
           exit $fail

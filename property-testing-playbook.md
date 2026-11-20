@@ -463,7 +463,7 @@ flowchart TD
 | Check | main 上 | 原因 | 判定 |
 |---|---|---|---|
 | `typecheck` | ✅ 綠 | `action: "deny"` 推論成 `string`；`rules.includes(result)` 參數型別過寬 | 自己造成 → 改 `as const`、`rules.some((r) => r === result)` |
-| `pr-check` | — | PR 描述沒有 `Closes #N` 和 `## 如何測試`（P2 的 `pr-check.yml`） | 自己造成 → 開 issue、補描述 |
+| `pr-check` | — | PR 描述缺 `## Intent`、`## Risk` 或 `## 如何測試`（P2 的 `pr-check.yml`） | 自己造成 → 開 issue、補描述 |
 | `e2e (smoke)` | ❌ 紅 | `Install Playwright browsers` 步驟失敗 | 既有問題，與改動無關 |
 | `unit` | ✅ 綠（6 分 44 秒） | 兩次都在 10 分鐘 timeout 被中止 | 自己造成（**原因未確認**；推測是 `bun.lock` 變動讓 turbo cache 全部失效，所有 package 重跑。要看 log 最後一段才能確認） |
 

@@ -1,6 +1,18 @@
+<!-- Team projects: keep "Closes #N". Solo projects (tasks/plan.md): name the task in Intent and delete the line. -->
 Closes #
 
-## 改了什麼
+## Intent
+
+<!-- The task, the spec slice, and decisions made with the owner. Open with 3-5 plain lines: what changed and what the tests prove. -->
+
+## 改了什麼（What changed）
+
+<!-- Each file and why. Which commits touch tests (test: commits only). Anything near a CLAUDE.md Must-never rule. -->
+
+## Risk
+
+<!-- low / medium / high, with one line on why. At least what `bun scripts/risk.ts` prints; paste its output. High: the pr-reviewer findings and the must-fix triage. -->
 
 ## 如何測試（跑了什麼？為什麼足以證明它是對的？）
 
+<!-- Pasted evidence: the tail of `bun run check`, other test output. No screenshots of real data, no secrets. -->
