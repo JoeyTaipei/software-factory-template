@@ -5,6 +5,8 @@ Closes #
 
 <!-- The task, the spec slice, and decisions made with the owner. Open with 3-5 plain lines: what changed and what the tests prove. -->
 
+<!-- Add a line "Spec change: none / stronger / weaker / incomparable" naming the `docs/spec.md` lines; weaker or incomparable lists the callers and tests rechecked. -->
+
 ## 改了什麼（What changed）
 
 <!-- Each file and why. Which commits touch tests (test: commits only). Anything near a CLAUDE.md Must-never rule. -->

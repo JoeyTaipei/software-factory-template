@@ -1,6 +1,6 @@
 # <Project name> - decision log
 
-Source of truth for the decisions behind the spec and the docs. **If any spec or doc disagrees with this log, this log wins**; fix the spec in the same PR that notices it.
+Source of truth for the decisions behind the spec (`docs/spec.md`) and the docs. **If any spec or doc disagrees with this log, this log wins**; fix the spec in the same PR that notices it.
 
 ## Rules
 

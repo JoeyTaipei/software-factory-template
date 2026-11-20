@@ -84,7 +84,7 @@
    - 重構先證明測試真的守得住：用 1–2 個手寫 mutant（`/refactor-with-safety-net` 第 3 步）。
 4. **寫程式**直到 `bun run check` 印出 `check: all passed`、任務的測試通過，而且 `test:` commit 之後沒有再改過任何測試。
 5. **證據和風險**：開 PR 前寫好四段：
-   - **Intent**：任務、spec 的哪一段、和 owner 做的決定。開頭三到五行白話：改了什麼、測試證明了什麼。
+   - **Intent**：任務、spec 的哪一段、和 owner 做的決定。開頭三到五行白話：改了什麼、測試證明了什麼。再寫一行 spec 變化：沒變、變強、變弱或 incomparable（`docs/spec.md` 的哪幾行）；變弱或 incomparable 時列出重新檢查過的呼叫端和測試。
    - **What changed**：每個檔案和原因；哪些 commit 碰測試（只能是 `test:`）；任何接近 Must-never 的地方。
    - **Risk：low／medium／high**，一行理由。跑 `bun scripts/risk.ts`（最高的檔案決定等級，超過 400 行會警告）；寫的等級至少要和它算的一樣。不確定就選高的。
    - **如何測試（Testing）**：貼上證據：`bun run check` 的最後幾行、相關的測試輸出。不要貼截圖、真實資料或 secrets。

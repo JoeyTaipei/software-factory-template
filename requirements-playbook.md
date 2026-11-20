@@ -129,6 +129,16 @@ Requirement 欄寫成 declarative spec：`Requires`（precondition，呼叫端�
 | 用 stronger / weaker 判斷需求修改 | | ✅ 改寫已有呼叫端或測試的需求 | |
 | 畫 spec-space 圖、為每個函式寫正式 spec | | | ⚠️ 只在有多個實作或對外發佈的 library 才值得 |
 
+## 專案 spec：`docs/spec.md`（MIT 6.102 Readings 4、5、18）
+
+上面的寫法用在一條一條需求；整個專案的 spec 用 `templates/SPEC.md` 當範本，新專案複製成 `docs/spec.md`。
+
+- **什麼時候寫**：開專案後、第一次 `/agent-skills:plan` 之前（`START-NEW-PROJECT.html` 第 5 節）。計畫裡每個任務引用 spec 的哪一段。
+- **寫什麼**：Goals／Non-goals；domain types（每個型別代表什麼、哪些值合法，能用型別擋就用型別擋）；每個公開操作的 Requires／Effects（declarative，只寫結束時的狀態）；每個 web route 一段（method、參數、status codes、GET 沒有副作用、錯誤回應不帶 stack trace）；外部邊界和誰可信；Commands。
+- **和 `docs/decisions.md` 的關係**：兩邊不一致時 log 贏。改 spec 的那幾行和改程式放在同一個 commit；由決定引起的修改，decisions 的 entry 也在同一個 commit。
+- **每個 PR 的 Intent 說 spec 變強、變弱、incomparable 或沒變**：變強（precondition 變弱或 postcondition 變強）時既有呼叫端和測試都安全；變弱或 incomparable 時，逐一檢查依賴它的呼叫端和測試。
+- 只寫公開的操作；內部 helper 的 spec 寫在程式的 TSDoc 裡。
+
 ## 需求要寫在哪一層？
 
 同一句需求，在**函式層**和**整個 app 層**可能結果不同。寫需求時要講清楚是哪一層。

@@ -13,7 +13,7 @@ Copy to the new repo's root as CLAUDE.md, fill every <...>, delete lines that do
 <One paragraph: what it does, for whom, and the one design idea that keeps it safe (e.g. "every write to the third-party system goes through one module").>
 
 <!-- Current phase and where the source of truth is. Update when the phase changes: stale phase text misleads every session. -->
-**Now:** <phase, e.g. "MVP, local only">. What's left: `tasks/todo.md` (solo) or the GitHub board (team). Spec: `<docs/spec.md>`. Decisions: `docs/decisions.md` (wins over any spec).
+**Now:** <phase, e.g. "MVP, local only">. What's left: `tasks/todo.md` (solo) or the GitHub board (team). Spec: `docs/spec.md` (from the Template's `templates/SPEC.md`). Decisions: `docs/decisions.md` (wins over any spec).
 
 <!-- HOW: only the commands most tasks need, each with what "healthy" looks like. -->
 ## Commands
@@ -59,8 +59,8 @@ Do only what the task asks. An unrelated failure you notice: report it, don't fi
 <!-- Index: each line says when to read the doc, so details load only when a task needs them. -->
 ## Read before you start
 
-- Building and running: `<docs/spec.md>` → Commands
-- Architecture and why: `<docs/spec.md>`, `docs/decisions.md` (newest first)
+- Building and running: `docs/spec.md` → Commands
+- What the product promises (types, operations, routes, boundaries): `docs/spec.md`; architecture and why: `docs/spec.md` → Architecture, `docs/decisions.md` (newest first)
 - How a task flows from plan to merge: `agent-workflow-playbook.md`
 - Current task: `tasks/plan.md`, `tasks/todo.md` (solo) or the linked Issue (team)
 - Skills: `/verify-pr`, `/quick-check`, `/refactor-with-safety-net`, `/property-testing`, `/team-process`
