@@ -55,7 +55,7 @@ Do only what the task asks. An unrelated failure you notice: report it, don't fi
 - A behaviour change or a loosened control needs a dated `docs/decisions.md` entry in the same commit.
 - PR description: Intent, What changed, Risk (at least what `scripts/risk.ts` computes), 如何測試 / Testing with pasted evidence.
 - Ask <owner> only for a choice that is theirs, one question at a time, with your recommendation.
-- Same mistake twice: propose a check, hook or skill change that prevents it (`agent-workflow-playbook.md`, correction ladder); add a line here only if none fits. Every rule here says what enforces it (`review only` if nothing does); a correction on a `review only` rule moves it up the ladder in the same change, and each new check is shown failing on the real past mistake.
+- Friction (stale doc, broken script, missing env var, a blocked permission) or the same mistake twice: log it in `tasks/friction-log.md` instead of working around it, then propose a check, hook or skill change that prevents it (`agent-workflow-playbook.md`, correction ladder); add a line here only if none fits. Every rule here says what enforces it (`review only` if nothing does); a correction on a `review only` rule moves it up the ladder in the same change, and each new check is shown failing on the real past mistake.
 - <Language and style rules, e.g. "Reports to <owner> in Traditional Chinese; code and repo text in English.">
 
 <!-- Index: each line says when to read the doc, so details load only when a task needs them. -->
