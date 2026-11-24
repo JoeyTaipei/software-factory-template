@@ -2,7 +2,7 @@
 
 > 🤖 **Claude Code 版**：`.claude/skills/property-testing/SKILL.md`（給 Claude Code 照著做的精簡指令；這份是給人讀的完整說明）。
 
-整理自 CMU 17-313 P4「Specify and Fix」（Properties & Fixes），改成一個人也能用的版本。接在 P3 `requirements-playbook.md` 後面：P3 寫出需求，P4 讓電腦自動檢查這些需求。
+整理自 CMU 17-313 P4「Specify and Fix」（Properties & Fixes），改成一個人也能用的版本。接在 P3 `kit/playbooks/requirements-playbook.md` 後面：P3 寫出需求，P4 讓電腦自動檢查這些需求。
 
 ```
 P3 需求 → 選 property 種類 → 寫 generator → fast-check 跑幾百組輸入 → 看最小反例 → 修程式/測試/需求 → 進 CI
@@ -34,11 +34,11 @@ flowchart LR
 ## ⚡ 快速版
 
 1. **裝 fast-check**（1 分鐘）：在功能所在的 package 裡執行 `bun add -d fast-check`。多人專案只讓**一個人**裝，用一個小 PR 合進去，其他人再 pull，避免 `package.json` 和 `bun.lock` 衝突。
-2. **建測試檔**（2 分鐘）：複製 `property-test-template.ts`，放在既有測試旁邊，取名 `<feature>.property.test.ts`。
+2. **建測試檔**（2 分鐘）：複製 `templates/property-test-template.ts`，放在既有測試旁邊，取名 `<feature>.property.test.ts`。
 3. **每條需求挑一種 property**（見下方決策圖），在測試上面寫註解：需求編號、需求原文、`Kind:`。
 4. **跑** `bun test`，失敗時讀 `Counterexample`。
 5. **寫 generator**（10 分鐘）：用三層混合（`fc.oneof`：手挑邊界值 + 照結構組 + 完全隨機），再用 `fc.statistics` 確認重要的情況至少佔 5%。
-6. **Review 需求**（15 分鐘）：複製 `traceability-template.md`，把 P3 需求表貼進 `## Requirements`。逐條判斷 keep / revise（infeasible、conflicting、uncheckable），改過的寫進 `## Requirement changes`。實際上第 4 步通常要**先做**，再寫 property（見第 4 步）。
+6. **Review 需求**（15 分鐘）：複製 `templates/traceability-template.md`，把 P3 需求表貼進 `## Requirements`。逐條判斷 keep / revise（infeasible、conflicting、uncheckable），改過的寫進 `## Requirement changes`。實際上第 4 步通常要**先做**，再寫 property（見第 4 步）。
 7. **Run & triage**（每個失敗 5～15 分鐘）：讀 shrunk counterexample，用「三個問題」判斷是 code、test 還是 requirement 錯，各自修正；requirement 錯就回第 4 步並補一列 Requirement changes。
 8. **本機檢查**（2 分鐘）：在 package 目錄跑 `bun typecheck` 和 `bun test`，兩個都要過才 push。
 9. **CI + PR**（10～20 分鐘）：push → PR（描述含 `Closes #N` 和 `## 如何測試`）→ 打開 `test` job 的 log，搜尋 `.property.test` 確認 property 真的有跑；紅燈先和 `main` 的同一個 workflow 比對。
@@ -319,7 +319,7 @@ fc.statistics(
 
 **目的：在寫 property 之前，確認每條 P3 需求都能被實作、彼此不衝突、而且能被機器判定。** 有問題的需求要改寫，但要保留使用者的 underlying need，只改「做不到／測不了」的部分，而且改寫後仍要能追溯到訪談證據（`C-n`、`S-n`、`O-n`）。
 
-產出：`traceability-template.md`（結構依 CMU 的 `traceability/<andrewid>.md`），兩張表：
+產出：`templates/traceability-template.md`（結構依 CMU 的 `traceability/<andrewid>.md`），兩張表：
 - `## Requirements`：`ID | Interview evidence | Requirement | Acceptance Criteria | Changed in P4? | Property (kind) | Test`
 - `## Requirement changes`：`ID | Original requirement (P3) | Revised requirement | Why it changed`
 
@@ -473,9 +473,9 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    A[選確定性功能<br/>P3 需求表] --> B[複製 traceability-template.md<br/>review 需求]
+    A[選確定性功能<br/>P3 需求表] --> B[複製 templates/traceability-template.md<br/>review 需求]
     B --> C[裝 fast-check<br/>用 packageManager 指定的 bun]
-    C --> D[複製 property-test-template.ts<br/>放進 src/]
+    C --> D[複製 templates/property-test-template.ts<br/>放進 src/]
     D --> E[每條需求 1 個 property<br/>先 invariant，再 model/metamorphic]
     E --> F[mutation 檢查<br/>故意改壞程式]
     F --> G[typecheck + test → PR → 看 CI log]
@@ -536,11 +536,11 @@ flowchart LR
 
 | 項目 | 自動化？ | 檔案 | 原因 |
 |---|---|---|---|
-| 4 種 property 的測試骨架 | ✅ 範本 | `property-test-template.ts` | 結構每次都一樣，只換函式和 generator |
+| 4 種 property 的測試骨架 | ✅ 範本 | `templates/property-test-template.ts` | 結構每次都一樣，只換函式和 generator |
 | 跑幾百組輸入、縮小反例 | ✅ | fast-check | 這就是工具本身在做的事 |
-| 三層混合 generator 的寫法 | ✅ 範本 | `property-test-template.ts`（`cmd` generator） | 結構固定，只換邊界值和片段 |
+| 三層混合 generator 的寫法 | ✅ 範本 | `templates/property-test-template.ts`（`cmd` generator） | 結構固定，只換邊界值和片段 |
 | 檢查 generator 分布 | ✅ 半自動 | `fc.statistics` | 分類函式要自己寫，但一行就好 |
-| Traceability 表格結構（兩張表、欄位） | ✅ 範本 | `traceability-template.md` | 欄位固定，依 CMU 格式 |
+| Traceability 表格結構（兩張表、欄位） | ✅ 範本 | `templates/traceability-template.md` | 欄位固定，依 CMU 格式 |
 | 需求修改紀錄的必填欄位（原文、新版、原因、證據、保留的 need） | ✅ 表單 | `.github/ISSUE_TEMPLATE/requirement-change.yml` | 必填欄位強制寫出原因和保留的 need，漏了不能送出 |
 | 每條需求標記 property 種類 | ✅ 表單欄位 | `.github/ISSUE_TEMPLATE/requirement.yml`（`Property 種類` 下拉選單） | 開需求時就決定測法；不確定可以選「待定」 |
 | 判斷需求 infeasible / conflicting / uncheckable | ❌ | — | 要讀程式碼、驗證行為、權衡受訪者意見 |

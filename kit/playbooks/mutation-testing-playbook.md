@@ -2,7 +2,7 @@
 
 > 🤖 **Claude Code 版**：`.claude/skills/mutation-testing/SKILL.md`（給 Claude Code 照著做的精簡指令；這份是給人讀的完整說明）。
 
-整理自 CMU 17-313 P5「Break and Fix」（Mutation Testing & Red Team），改成一個人也能用的版本。接在 P4 `property-testing-playbook.md` 後面：P4 把需求寫成 property 並放進 CI，P5 檢查這些 property **在程式寫錯時會不會真的失敗**。
+整理自 CMU 17-313 P5「Break and Fix」（Mutation Testing & Red Team），改成一個人也能用的版本。接在 P4 `kit/playbooks/property-testing-playbook.md` 後面：P4 把需求寫成 property 並放進 CI，P5 檢查這些 property **在程式寫錯時會不會真的失敗**。
 
 ```
 P4 property（CI 綠燈）→ 故意埋 bug（mutant）→ 跑測試 → killed / survived → 強化 property → 再跑
@@ -469,7 +469,7 @@ CI：Template 的 `.github/workflows/mutation.yml` 在 PR 改到 `src/**` 時跑
 
 1. 複製 `stryker.config.json`，改 `commandRunner.command`（只跑 property 檔）和 `mutate`（只放需求涵蓋的行）。
 2. 在 property 測試檔固定 seed。
-3. 從 `traceability-template.md` 複製 Hand-written mutants、Stryker comparison、Agent failure case 三節。
+3. 從 `templates/traceability-template.md` 複製 Hand-written mutants、Stryker comparison、Agent failure case 三節。
 4. 照「⚡ 快速版」走一次。
 
 ### 常見軟體工程案例：Template 自己的 `src/server.ts`（現況，已驗證 2026-11-17）
@@ -539,7 +539,7 @@ ERROR Final mutation score 53.33 under breaking threshold 60, setting exit code 
 | 產生並執行 mutant | ✅ 自動 | Stryker（`stryker.config.json`） |
 | 分數下降時擋 PR | ✅ 自動（Template） | `.github/workflows/mutation.yml` + `thresholds.break`；opencode fork 沒加（monorepo、練習用） |
 | Stryker 報告不進 git | ✅ 自動 | `.gitignore`：`reports`、`.stryker-tmp` |
-| traceability 的 P5 欄位和三節 | ✅ 範本 | `traceability-template.md` |
+| traceability 的 P5 欄位和三節 | ✅ 範本 | `templates/traceability-template.md` |
 | 手寫 mutant | ❌ 手動 | 需要懂需求，工具產生不了（H1 就是例子） |
 | 寫預測 | ❌ 手動 | 預測的價值在於「人先想」 |
 | 判斷 survivor 原因、補 property | ❌ 手動 | 要判斷是 generator、assertion 還是需求的問題 |

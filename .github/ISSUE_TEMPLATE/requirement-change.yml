@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         改寫規則：保留使用者的 underlying need，只改做不到或測不了的部分；改寫後仍要引用原本的訪談證據。
-        見 `property-testing-playbook.md` 第 4 步。合併後把這一列同步到 `traceability/<name>.md` 的 `## Requirement changes`。
+        見 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md` 第 4 步。合併後把這一列同步到 `traceability/<name>.md` 的 `## Requirement changes`。
   - type: input
     id: req_id
     attributes:

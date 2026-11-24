@@ -5,7 +5,7 @@ description: Set up or audit a repo's day-1 engineering baseline - reproducible 
 
 # Project setup (P1A)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/production-playbook.md` (rationale, analogies, opencode evidence).
+Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/production-playbook.md` (rationale, analogies, opencode evidence).
 
 ## How to talk to the user
 

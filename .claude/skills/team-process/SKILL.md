@@ -5,17 +5,17 @@ description: "Use when the user wants to plan and run work on GitHub in a lightw
 
 # Team process (P2, solo version)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/team-process-playbook.md` (the "⚡ 快速版" section is the fast track).
+Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/team-process-playbook.md` (the "⚡ 快速版" section is the fast track).
 Source kit in `/mnt/c/Users/JoeyWu/projects/Template`:
 - `.github/ISSUE_TEMPLATE/user-story.yml`, `task.yml` (P2). `requirement.yml` and `requirement-change.yml` belong to P3/P4; copy them only if the user also uses that process.
 - `.github/pull_request_template.md`, `.github/workflows/pr-check.yml`, `.github/workflows/setup-labels.yml`
-- `WORKING_AGREEMENT.md` (working agreement + Sprint retro table)
+- `templates/WORKING_AGREEMENT.md` (working agreement + Sprint retro table)
 
 Talk to the user in Traditional Chinese, in plain language, with one analogy per new idea (e.g. the board is a restaurant's order board; a PR is letting someone taste the dish before serving). Keep commands, file names and code in English. The user prefers the fast track and concepts over exhaustive steps: do only the essential steps unless asked. If the user only wants to learn, explain and write things down; do not make them do hands-on steps.
 
 ## Workflow (fast track)
 
-1. **Install templates** into the target repo with `install -m 644 <src>... <dest-dir>/`, not `cp` (files on `/mnt/c` are mode 777, so `cp` makes git record them as `100755`). Copy the P2 issue forms, the PR template, `pr-check.yml`, `setup-labels.yml`, and optionally `WORKING_AGREEMENT.md`. Do **not** copy `.github/workflows/ci.yml`; it needs the Template project's scripts (`check:versions`, etc.). If the repo already has a `pull_request_template.md`, tell the user it will be replaced. Stage files by name, commit (`chore: add team process templates`), and get it into the default branch.
+1. **Install templates** into the target repo with `install -m 644 <src>... <dest-dir>/`, not `cp` (files on `/mnt/c` are mode 777, so `cp` makes git record them as `100755`). Copy the P2 issue forms, the PR template, `pr-check.yml`, `setup-labels.yml`, and optionally `templates/WORKING_AGREEMENT.md` (to the repo root as `WORKING_AGREEMENT.md`). Do **not** copy `.github/workflows/ci.yml`; it needs the Template project's scripts (`check:versions`, etc.). If the repo already has a `pull_request_template.md`, tell the user it will be replaced. Stage files by name, commit (`chore: add team process templates`), and get it into the default branch.
 2. **Enable repo features (web UI).** Ask the user to confirm Issues is ticked under Settings → General → Features, and to open the Actions tab and enable workflows if GitHub shows a banner asking to. Never assume either is on in a fork.
 3. **Labels and milestones.** User runs Actions → `setup-labels` → Run workflow (manual trigger; safe to re-run).
 4. **Board (web UI).** New project → Board. In ⋯ → Workflows, turn on **Auto-add to project** for this repo. Add extra Status options (e.g. `User Stories`, `Backlog`) only if the user wants them.
@@ -23,7 +23,7 @@ Talk to the user in Traditional Chinese, in plain language, with one analogy per
 6. **Tasks.** Split the top story into 1–3 tasks with `task.yml`: estimated hours, T-shirt size (split anything XL), dependencies, checkable acceptance criteria. Set Milestone `Sprint 1` and the assignee in the sidebar (issue forms can't set the milestone).
 7. **Per task:** branch named per the repo's own convention → small commits `type(scope): summary` → PR with `Closes #N` and a filled `## 如何測試（…）` section explaining why the tests are enough → CI green → merge.
 8. **Sprint 1** = working implementation + PR + review against the PR review checklist below (solo: re-read the diff the next day and leave comments); merging is optional. **Sprint 2** = automated tests from the acceptance criteria, CI green on the branch, a `UserGuide.md` section (how to use and test the feature), merge, `main` stays green.
-9. **Retro** at the end of each sprint, in the `WORKING_AGREEMENT.md` table: planned vs actual hours (from commit/PR history), what was re-planned or dropped and why, at least 3 Keep/Start/Stop items each linked to a PR, commit or issue.
+9. **Retro** at the end of each sprint, in the repo-root `WORKING_AGREEMENT.md` table (copy it from `templates/` first if step 1 skipped it): planned vs actual hours (from commit/PR history), what was re-planned or dropped and why, at least 3 Keep/Start/Stop items each linked to a PR, commit or issue.
 
 ## Hard rules
 

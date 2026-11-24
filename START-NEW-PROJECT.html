@@ -129,7 +129,7 @@ Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</cod
 </ul>
 <h2 id="s9">9. 之後的日常</h2>
 <ul>
-<li>怎麼做事：新專案裡的 <code>agent-workflow-playbook.md</code>（build loop、依風險 review、PR 格式）。為什麼這樣設計：<code>C:\Users\JoeyWu\projects\Template\agent-kit-explained.md</code>。</li>
+<li>怎麼做事：新專案裡的 <code>agent-workflow-playbook.md</code>（build loop、依風險 review、PR 格式）。為什麼這樣設計：<code>C:\Users\JoeyWu\projects\Template\kit\agent-kit-explained.md</code>。</li>
 <li>寫程式時：<code>/quick-check</code> 跑快速檢查；正式的 gate 是 <code>bun run check</code>（= CI）。</li>
 <li>PR：Intent、What changed、Risk（<code>bun scripts/risk.ts</code> 算的等級）、如何測試。高風險加 <code>pr-reviewer</code> 第二模型 review；碰到 auth、付款或對外部系統的寫入時，再加跑內建的 <code>/security-review</code>。</li>
 <li>重構：<code>/refactor-with-safety-net</code>（先手寫 1-2 個 mutant 確認測試抓得到）。</li>
@@ -140,7 +140,7 @@ Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</cod
 <h2 id="s10">10. Template 裡沒有、需要時再拿</h2>
 <ul>
 <li><strong>advisor + 多個任務 session 的做法</strong>（<code>/start-task</code>、<code>/cleanup-worktrees</code>）：只在同時開好幾個 Claude session 做不同任務時才需要。到時候從 PO Agent 的 <code>.claude\skills\start-task</code> 和 <code>.claude\skills\cleanup-worktrees</code> 複製，把 B1、MySys、test site 相關的行拿掉。</li>
-<li><strong>無人值守的排程工作</strong>（cron、launchd）：看 <code>C:\Users\JoeyWu\projects\Template\production-playbook.md</code> 第 11 階段（Healthchecks.io ping、ops runbook 骨架）。一般 web app 用 uptime monitor 就好。</li>
+<li><strong>無人值守的排程工作</strong>（cron、launchd）：看 <code>C:\Users\JoeyWu\projects\Template\kit\playbooks\production-playbook.md</code> 第 11 階段（Healthchecks.io ping、ops runbook 骨架）。一般 web app 用 uptime monitor 就好。</li>
 </ul>
 </main>
 <script>

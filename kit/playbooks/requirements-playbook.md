@@ -2,7 +2,7 @@
 
 > 🤖 **Claude Code 版**：`.claude/skills/requirements-elicitation/SKILL.md`（給 Claude Code 照著做的精簡指令；這份是給人讀的完整說明）。
 
-整理自 CMU 17-313 P3「Elicit」（Interviews & Requirements），改成一個人也能用的版本。下一步見 `property-testing-playbook.md`（P4：把需求寫成 property test）。
+整理自 CMU 17-313 P3「Elicit」（Interviews & Requirements），改成一個人也能用的版本。下一步見 `kit/playbooks/property-testing-playbook.md`（P4：把需求寫成 property test）。
 
 ```
 選功能 → 寫訪談腳本（4 種問題）→ 訪 3 種人 → 逐字筆記（編號）→ 5～8 條可測試的需求 → 變成測試
@@ -43,17 +43,17 @@ flowchart LR
 
 1. **選功能**（5 分鐘）：挑一個**同樣輸入就有同樣輸出**的功能，並找到實作檔案。例：opencode 權限規則，設定寫在 `opencode.json` 的 `permission`（例：`{"permission": {"bash": {"*": "allow", "rm *": "deny"}}}`），邏輯在 `packages/opencode/src/permission/index.ts`（`evaluate`、`fromConfig`）、`src/util/wildcard.ts`，預設規則在 `src/agent/agent.ts`。避開 LLM 輸出、串流、計時、網路。
 2. **今天就約人**（5 分鐘）：課程要求 3 人（同儕、專家、外行各 1）。這一步最慢，先做。
-3. **寫腳本**（15 分鐘）：複製 `interview-kit.md` 的腳本區，把 4 種問題改成你的功能。每題後面都接一個**問過去經驗**的追問（「你上次遇到是什麼情況？」）。
+3. **寫腳本**（15 分鐘）：複製 `templates/interview-kit.md` 的腳本區，把 4 種問題改成你的功能。每題後面都接一個**問過去經驗**的追問（「你上次遇到是什麼情況？」）。
 4. **訪談**（每人 10～15 分鐘）：**現場示範功能**，筆記寫原話，每行編號。
 5. **寫需求**（20 分鐘）：填需求表（ID | Interview evidence | Requirement | Acceptance Criteria），每條引用筆記編號。Requirement 寫成 `Requires` / `Effects`，並跑一次〈規格寫法〉的檢查表。
 6. **對照程式碼**（15 分鐘）：每條需求跑一次驗收條件的例子，標記「現況」或「期望，目前未實作」。不一致的地方就是 P4 要處理的需求修改。
-7. **變成測試**（20 分鐘）：驗收條件寫成 `test.each`（P1B），進一步寫成 property test 見 `property-testing-playbook.md`。
+7. **變成測試**（20 分鐘）：驗收條件寫成 `test.each`（P1B），進一步寫成 property test 見 `kit/playbooks/property-testing-playbook.md`。
 
 可以跳過：Google Docs 工作簿格式、Gradescope 繳交與反思題、訪談紀錄的日期時長（自己用的話，記在筆記開頭一行就好）。
 
 ## 4 種問題 = 4 種 property
 
-這是 P3 最值得帶走的一點：**每種訪談問題都對應一種測試寫法**（與 P4 `property-testing-playbook.md` 第 2 步一致）。下表的需求例子都已實際驗證。
+這是 P3 最值得帶走的一點：**每種訪談問題都對應一種測試寫法**（與 P4 `kit/playbooks/property-testing-playbook.md` 第 2 步一致）。下表的需求例子都已實際驗證。
 
 | 問題類型 | 問法 | 得到的需求（opencode 權限規則） | 驗收條件（已驗證） | 對應的 property |
 |---|---|---|---|---|
@@ -207,7 +207,7 @@ sequenceDiagram
 |---|---|---|
 | 4 種問題：Invariant／Round-trip／Metamorphic／Oracle | 這是課程為了接 property-based testing 設計的分類，不是通用的訪談術語。業界訪談（例：*The Mom Test*）強調**問過去真的發生的事**，少問假設題，因為人對假設的回答常常不準 | 保留 4 種問題，但每題都接「你上次遇到是什麼情況？」，把假設拉回真實經驗 |
 | 訪 3 人（每種 1 人） | 每種使用者通常訪到開始聽到重複的答案為止，常見 5～8 人 | 3 人是起點；需求只來自 1 人時，再找同類型的人確認 |
-| 需求表放在 Google Docs 工作簿 | 需求寫在規格文件（PRD / spec）；驗收條件寫進工單，常用 Given/When/Then 格式 | 用 `traceability-template.md` 當規格表；驗收條件寫進 `task.yml` 的欄位 |
+| 需求表放在 Google Docs 工作簿 | 需求寫在規格文件（PRD / spec）；驗收條件寫進工單，常用 Given/When/Then 格式 | 用 `templates/traceability-template.md` 當規格表；驗收條件寫進 `task.yml` 的欄位 |
 | 每條需求引用筆記行號（`C-3`） | 醫療、航空這類受法規管的產業會嚴格做追溯（traceability matrix）；一般團隊附上訪談筆記連結就夠 | 自己用時保留行號，成本很低，之後回頭查很有用 |
 | 驗收條件 = 具體輸入 + 預期結果 | 相同（Given/When/Then、BDD） | 直接照用 |
 
@@ -215,17 +215,17 @@ sequenceDiagram
 
 | 項目 | 自動化？ | 檔案 | 原因 |
 |---|---|---|---|
-| 訪談腳本、筆記、需求表的格式 | ✅ 範本 | `interview-kit.md` | 每次都一樣，複製就能用 |
-| 需求表（規格）與追溯欄位 | ✅ 範本 | `traceability-template.md` | 業界常見做法是一份集中的規格表 |
+| 訪談腳本、筆記、需求表的格式 | ✅ 範本 | `templates/interview-kit.md` | 每次都一樣，複製就能用 |
+| 需求表（規格）與追溯欄位 | ✅ 範本 | `templates/traceability-template.md` | 業界常見做法是一份集中的規格表 |
 | 每條需求都有證據、驗收條件、property 種類、對應測試 | ✅ 表單（選用） | `.github/ISSUE_TEMPLATE/requirement.yml` | 想在看板上追蹤單條需求時才用；一般把需求集中在規格表就好 |
-| 需求做完後 issue 自動關閉 | ✅ | GitHub 內建（PR 寫 `Closes #N`，見 `team-process-playbook.md`） | 不用寫程式 |
+| 需求做完後 issue 自動關閉 | ✅ | GitHub 內建（PR 寫 `Closes #N`，見 `kit/playbooks/team-process-playbook.md`） | 不用寫程式 |
 | 訪談本身、寫問題、判斷需求好不好 | ❌ | — | 這是跟人對話和思考，自動化就沒意義 |
 | 對照程式碼驗證需求（現況 or 期望） | ❌ | — | 要讀程式碼、跑例子、判斷是哪一層 |
 | 用 Action 檢查「每條需求都有對應測試」 | ❌ | — | 要解析表格和測試檔名，規則很脆弱；需求一次只有 5～8 條，人工對一下更快 |
 
 ## 新專案套用步驟（約 10 分鐘）
 
-1. 把 `interview-kit.md` 和 `traceability-template.md` 複製到專案的 `docs/`。
+1. 把 `templates/interview-kit.md` 和 `templates/traceability-template.md` 複製到專案的 `docs/`。
 2. （選用）把 `.github/ISSUE_TEMPLATE/requirement.yml` 複製進專案的 `.github/ISSUE_TEMPLATE/`（用 `install -m 644`），commit、push，再跑一次 Actions → `setup-labels` 建立 `requirement` label。
 3. 照上面的 ⚡ 快速版跑。
 

@@ -5,16 +5,16 @@ description: Turn vague wishes into testable, traceable requirements - pick a de
 
 # Requirements elicitation (P3)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/requirements-playbook.md`.
-Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `interview-kit.md`, `traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement.yml` (optional).
-Next step: property-based tests from these requirements (`property-testing-playbook.md`, P4).
+Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/requirements-playbook.md`.
+Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `templates/interview-kit.md`, `templates/traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement.yml` (optional).
+Next step: property-based tests from these requirements (`/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md`, P4).
 
 Talk to the user in Traditional Chinese, plain language, one analogy per new concept. You cannot interview people for the user; prepare the script and process the notes they bring back.
 
 ## Workflow
 
 1. **Choose the target.** It must be deterministic (same input → same output; avoid LLM output, streaming, timing, network). Find the implementing files and any built-in defaults that wrap them.
-2. **Script** (copy `interview-kit.md` §2): warm-up, then at least one question of each kind, each with a follow-up that asks about a real past event ("When did that last happen?"):
+2. **Script** (copy `templates/interview-kit.md` §2): warm-up, then at least one question of each kind, each with a follow-up that asks about a real past event ("When did that last happen?"):
    - Invariant: "What must **never** happen?"
    - Round-trip: "If you do X and undo it, what do you expect?" (may yield nothing if the feature has no undo; record that honestly)
    - Metamorphic: "If the input changes slightly, what should stay the same / change?"

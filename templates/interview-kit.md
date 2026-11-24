@@ -1,6 +1,6 @@
 # 需求訪談工具包
 
-用法見 `requirements-playbook.md`。複製這份檔案，把 `<...>` 換成你的內容。
+用法見 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/requirements-playbook.md`。複製這份檔案，把 `<...>` 換成你的內容。
 
 ## 1. 目標功能
 
@@ -53,9 +53,9 @@
 
 ## 5. 需求表（5～8 條）
 
-欄位依 CMU P3 工作簿：ID | Interview evidence | Requirement | Acceptance Criteria。後兩欄是自己加的：**現況？** 標「現況」或「期望，目前未實作」（先跑過程式確認），**測試** 填測試名稱。要接 P4 時改用 `traceability-template.md`。
+欄位依 CMU P3 工作簿：ID | Interview evidence | Requirement | Acceptance Criteria。後兩欄是自己加的：**現況？** 標「現況」或「期望，目前未實作」（先跑過程式確認），**測試** 填測試名稱。要接 P4 時改用 `templates/traceability-template.md`。
 
-Requirement 寫成 `Requires:`（precondition，沒有就省略）＋ `Effects:`（回傳值、special result、狀態變化），寫完跑一次 `requirements-playbook.md`〈規格寫法〉的檢查表。
+Requirement 寫成 `Requires:`（precondition，沒有就省略）＋ `Effects:`（回傳值、special result、狀態變化），寫完跑一次 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/requirements-playbook.md`〈規格寫法〉的檢查表。
 
 | ID | Interview evidence | Requirement | Acceptance Criteria | 現況？ | 測試 |
 |---|---|---|---|---|---|

@@ -1,6 +1,6 @@
 # Agent 工作流程手冊（可重複使用）
 
-> 📖 **為什麼這樣設計**（每個檔案給誰看、附圖解）：`agent-kit-explained.md`。
+> 📖 **為什麼這樣設計**（每個檔案給誰看、附圖解）：`/mnt/c/Users/JoeyWu/projects/Template/kit/agent-kit-explained.md`。
 > 🤖 **Claude Code 版**：`.claude/skills/verify-pr/`、`.claude/skills/quick-check/`、`.claude/agents/pr-reviewer.md`、`scripts/risk.ts`。這份是給人讀的完整說明。
 
 > 整理自 PO Agent 專案（2026 年 10–11 月）實際跑過的流程，以及 Stanford CS146S「Software Factory」一講（Lauren Tan 的三段演講）。客戶與網站相關的部分都已拿掉，只留可以套到任何新專案的做法。
@@ -72,13 +72,13 @@
 
 | | 個人（solo） | 團隊 |
 |---|---|---|
-| 任務清單 | `tasks/plan.md`（每個任務的檔案、驗收條件）+ `tasks/todo.md`（勾選清單） | GitHub Issues + Project 看板（見 `team-process-playbook.md`） |
+| 任務清單 | `tasks/plan.md`（每個任務的檔案、驗收條件）+ `tasks/todo.md`（勾選清單） | GitHub Issues + Project 看板（見 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/team-process-playbook.md`） |
 | PR 連結 | PR 的 Intent 寫任務編號；`Closes #N` 可省略 | PR 寫 `Closes #N` |
 | `/verify-pr` 的範圍檢查對照 | `tasks/plan.md` 的 Files | Issue 的驗收條件 |
 
 ## 6. WIP 上限
 
-- **人**：一次只做一張 In Progress 的卡（`WORKING_AGREEMENT.md` 第 4 節）。
+- **人**：一次只做一張 In Progress 的卡（`WORKING_AGREEMENT.md` 第 4 節；選用，範本在 `templates/WORKING_AGREEMENT.md`）。
 - **Agent sessions**：最多同時 2 個任務 session，各自在自己的 worktree（自己的資料夾和 branch），而且改的檔案不重疊。兩個 session 不碰同一組檔案。
 - 這兩條不衝突：你「手上」那張卡是你在 review 或回答問題的那一張；另一個 session 在背景跑，等它回報時你才切過去。
 
@@ -111,7 +111,7 @@
    | Risk | Review |
    |---|---|
    | Low（文件、只有測試、不碰管控的工具） | `bun run check` 和 `/verify-pr` 以外不再 review |
-   | Medium（`src/`、`scripts/` 的其他改動） | session 裡用 `agent-skills:code-review-and-quality` skill review 一次（你自己打的話是 `/agent-skills:review`），再做一次 **Spec pass**（下面），並對照 `team-process-playbook.md` 的 **MIT 6.102 PR review 檢查清單**，這就是 medium 的 review |
+   | Medium（`src/`、`scripts/` 的其他改動） | session 裡用 `agent-skills:code-review-and-quality` skill review 一次（你自己打的話是 `/agent-skills:review`），再做一次 **Spec pass**（下面），並對照 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/team-process-playbook.md` 的 **MIT 6.102 PR review 檢查清單**，這就是 medium 的 review |
    | High（auth、付款、migration、CI、`.claude/`、對外部系統的寫入） | 寫程式前，對關鍵決定（資料怎麼寫、失敗時怎麼辦、能不能復原）用 `agent-skills:doubt-driven-development` 在乾淨的 context 裡挑戰一次；PR 時一次 **second-model review**（下面附錄），加上 MIT 檢查清單；碰到 auth、付款或對外部系統的寫入時，再加跑一次內建的 `/security-review` |
 
    - **Spec pass**（medium 和 high 都做，和找 bug 分開做）：拿 diff 對照任務引用的 spec 行（`docs/spec.md`、驗收條件），每個落差標成**缺少**（spec 要、diff 沒做）、**沒人要求**（diff 做了、沒有 spec 行或任務要求）或**做錯**（和 spec 相反），並引用那一行 spec。Intent 沒寫出的 spec 變化也算一個 finding。（Matt Pocock code-review）
@@ -179,7 +179,7 @@
 - **看趨勢，不看單週**。touches/PR 沒有降，代表糾正還停在文字層，沒有變成檢查（第 3 節）。
 - **刻意不算程式行數和 token**：它們獎勵的是量，不是流程順不順。
 - 「人碰」的定義靠兩件事成立：agent 從不在 PR 上留言或 review（`/verify-pr` 是唯讀的），agent 的 commit 都有 Claude 的 co-author 行。你手動 merge `main` 進 branch 產生的 commit 也會算一次人碰，這是刻意的。
-- 每週跑一次，把表貼進回顧（`WORKING_AGREEMENT.md` 的 Sprint 回顧範本）。腳本對每個 PR 各叫一次 `gh`，PO Agent 4 週 115 個 PR 約 2.5 分鐘，放背景跑。
+- 每週跑一次，把表貼進回顧（`WORKING_AGREEMENT.md` 的 Sprint 回顧範本；選用，範本在 `templates/WORKING_AGREEMENT.md`）。腳本對每個 PR 各叫一次 `gh`，PO Agent 4 週 115 個 PR 約 2.5 分鐘，放背景跑。
 - 想自動化時：一個每週的 GitHub Actions `schedule` 跑它並開一個 issue。記得 `schedule` 只是盡力而為（production 手冊階段 11），漏一週不要緊。
 
 （做法參考 Ona 的 Software Factory 公開儀表板和 Warp 的 Warpbench：它們都量 merge 率、cycle time 和自主程度。）

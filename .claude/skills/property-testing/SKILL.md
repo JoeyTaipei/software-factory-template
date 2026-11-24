@@ -5,8 +5,8 @@ description: Turn requirements into fast-check property-based tests and land the
 
 # Property-based testing (P4)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/property-testing-playbook.md`.
-Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `property-test-template.ts`, `traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement-change.yml`.
+Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md`.
+Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `templates/property-test-template.ts`, `templates/traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement-change.yml`.
 Previous step: requirements with acceptance criteria (`requirements-elicitation` skill, P3).
 
 Talk to the user in Traditional Chinese, plain language, one everyday analogy per new concept, minimal code in chat. Say explicitly whether a snippet goes into a file (📄), the terminal (💻), or the browser (🌐), and label expected output as output. Files you write (tests, traceability) stay technical.
@@ -14,13 +14,13 @@ Talk to the user in Traditional Chinese, plain language, one everyday analogy pe
 ## Workflow
 
 1. **Pick the target and requirements.** Deterministic feature (same input → same output). Start from the P3 requirements table; if there is none, write 4–6 requirements with concrete acceptance criteria first. Find the implementing function and any defaults the app wraps around it.
-2. **Review each requirement** (copy `traceability-template.md` to `traceability/<name>.md`). Mark keep or revise:
+2. **Review each requirement** (copy `templates/traceability-template.md` to `traceability/<name>.md`). Mark keep or revise:
    - Infeasible: the mechanism cannot do it (often "never", "100%", "always"). Narrow the promise; keep the user's underlying need via another mechanism.
    - Conflicting: two requirements demand different outputs for the same input. Pick one with a stated reason; turn the other side's need into a follow-up.
    - Uncheckable: no pass/fail ("fast", "intuitive"). Replace with a number or a concrete input → output.
    Record every revision in `## Requirement changes` (original, revised, why, evidence). Run each acceptance example against the real code before writing it as fact, and state the layer (function vs app with defaults).
 3. **Install fast-check** in the package that owns the feature: `bun add -d fast-check`, using the bun version in `package.json` `packageManager` (e.g. `bunx bun@1.3.14 add -d fast-check`). Commit only `package.json` and `bun.lock`, in its own commit.
-4. **Write one property per requirement** in `<feature>.property.test.ts` next to existing tests, starting from `property-test-template.ts`. Above each test, comment: requirement ID + wording, `Kind:`, and why the generator looks the way it does. Choose the kind:
+4. **Write one property per requirement** in `<feature>.property.test.ts` next to existing tests, starting from `templates/property-test-template.ts`. Above each test, comment: requirement ID + wording, `Kind:`, and why the generator looks the way it does. Choose the kind:
    - pair of inverse functions (save/load, encode/decode, undo) → Round-trip
    - a dumb, obviously-correct version exists (lookup table, reverse loop, brute force) → Model
    - you know how the output should change when the input changes → Metamorphic

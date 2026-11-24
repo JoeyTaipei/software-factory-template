@@ -106,12 +106,12 @@ quadrantChart
 | Labels、Milestones（Sprint 1／2／Stretch） | ✅ | `.github/workflows/setup-labels.yml` | 每個新專案都一樣，點一下就好 |
 | merge 後 Issue 自動關閉 | ✅ | GitHub 內建（`Closes #N`） | 不用寫程式 |
 | 新 Issue 自動進看板、關閉後自動移到 Done | ✅ | 看板內建 Workflows（見步驟 3） | 不用寫程式 |
-| 工作約定、寫故事、排優先 | ❌ | `WORKING_AGREEMENT.md` | 這些是思考，自動化就失去意義了 |
+| 工作約定、寫故事、排優先 | ❌ | `templates/WORKING_AGREEMENT.md` | 這些是思考，自動化就失去意義了 |
 | 建立看板和欄位 | ❌ | — | 只做一次、5 分鐘；用 Action 建立需要 PAT，不划算 |
 
 ## 新專案套用步驟（約 15 分鐘）
 
-1. **複製檔案**：把 `.github/ISSUE_TEMPLATE/`、`.github/pull_request_template.md`、`.github/workflows/pr-check.yml`、`.github/workflows/setup-labels.yml` 和 `WORKING_AGREEMENT.md` 複製到新 repo（不要複製 `ci.yml`），然後 commit、push。
+1. **複製檔案**：把 `.github/ISSUE_TEMPLATE/`、`.github/pull_request_template.md`、`.github/workflows/pr-check.yml`、`.github/workflows/setup-labels.yml` 複製到新 repo，`templates/WORKING_AGREEMENT.md` 複製到新 repo 根目錄（不要複製 `ci.yml`），然後 commit、push。
 2. **建 labels／milestones**：GitHub 網頁 → **Actions** → `setup-labels` → **Run workflow**。
 3. **建看板**（網頁）：
    - repo → **Projects** → **New project** → 選 **Board**。
