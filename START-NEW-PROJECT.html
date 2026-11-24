@@ -47,7 +47,7 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 <ol>
 <li><a href="#s0">0. 先想清楚三件事（5 分鐘）</a></li>
 <li><a href="#s1">1. 複製 Template（只複製 git 追蹤的檔案）</a></li>
-<li><a href="#s2">2. 拿掉只屬於 Template 的教材</a></li>
+<li><a href="#s2">2. 把範本放到位</a></li>
 <li><a href="#s3">3. 建 git、安裝、跑一次 check</a></li>
 <li><a href="#s4">4. 讓 Claude 把專案資訊填進去</a></li>
 <li><a href="#s5">5. 寫 spec（第一次寫計畫之前）</a></li>
@@ -75,15 +75,22 @@ Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</cod
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>New-Item -ItemType Directory $New</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git -C $Template archive --format=zip -o &quot;$New.zip&quot; HEAD; Expand-Archive &quot;$New.zip&quot; $New; Remove-Item &quot;$New.zip&quot;</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Set-Location $New</code></pre></div>
-<h2 id="s2">2. 拿掉只屬於 Template 的教材</h2>
-<p>手冊、教學、面試資料、P1B-P5 的交接 prompt 留在 Template 當參考就好，新專案不需要（skills 會直接指向 Template 裡的手冊）。<code>agent-workflow-playbook.md</code> 要留：<code>CLAUDE.md</code> 和 <code>WORKING_AGREEMENT.md</code> 都指向它，每個任務都照它走。</p>
-<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Get-ChildItem -Filter *.md | Where-Object Name -notin 'WORKING_AGREEMENT.md', 'agent-workflow-playbook.md' | Remove-Item</code></pre></div>
-<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Remove-Item -Recurse -Force .backup-*, interview-prep-kit, interview-prep-kit.zip, p1b-screenshots, property-test-template.ts, traceability-template.md, START-NEW-PROJECT.html</code></pre></div>
+<h2 id="s2">2. 把範本放到位</h2>
+<p>只屬於 Template 的東西（<code>kit\</code> 裡的手冊和課程教學、這份 <code>START-NEW-PROJECT.html</code>）在 Template 的 <code>.gitattributes</code> 標了 <code>export-ignore</code>，第 1 步的 <code>git archive</code> 不會帶過來，不用手動刪。skills 會直接指向 Template 裡的手冊。<code>agent-workflow-playbook.md</code> 會跟著過來：<code>CLAUDE.md</code> 指向它，每個任務都照它走。</p>
+<p>把三個範本搬到新專案裡的位置（<code>CLAUDE.md</code> 的 How we work 指向 <code>tasks\friction-log.md</code>）：</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Move-Item templates\CLAUDE.md CLAUDE.md</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Move-Item templates\SPEC.md docs\spec.md</code></pre></div>
-<p>不是 Python 專案的話，<code>templates\python</code>（平行測試保護）也拿掉；是 Python 專案就留著，第 8 節會用到：</p>
-<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Remove-Item -Recurse -Force templates</code></pre></div>
-<p><code>WORKING_AGREEMENT.md</code> 是團隊約定：一個人做可以刪，有隊友就留著改。</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>New-Item -ItemType Directory tasks</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Move-Item templates\friction-log.md tasks\friction-log.md</code></pre></div>
+<p><code>tasks\friction-log.md</code> 第一行的 <code>&lt;!-- Copy to ... --&gt;</code> 註解可以刪掉（第 4 步請 Claude 順手刪也行）。</p>
+<p><code>templates\</code> 裡其他的檔案留著：都是選用的範本，用到時才複製到該放的位置。</p>
+<ul>
+<li><code>verify-app\</code>：專案有使用者看得到的介面（網頁、CLI、API）時，複製成 <code>.claude\skills\verify-&lt;app&gt;\</code> 再填好（見 <code>agent-workflow-playbook.md</code>）。</li>
+<li><code>WORKING_AGREEMENT.md</code>：團隊約定和 Sprint 回顧表。一個人做用不到；有隊友時 <code>/team-process</code> 會把它複製到根目錄。</li>
+<li><code>interview-kit.md</code>、<code>traceability-template.md</code>、<code>property-test-template.ts</code>：<code>/requirements-elicitation</code>、<code>/property-testing</code>、<code>/mutation-testing</code> 用的範本。</li>
+<li><code>python\</code>：Python 專案的平行測試保護，第 8 節會用到。不是 Python 專案就拿掉：</li>
+</ul>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Remove-Item -Recurse -Force templates\python</code></pre></div>
 <h2 id="s3">3. 建 git、安裝、跑一次 check</h2>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git init -b main</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>bun install --frozen-lockfile</code></pre></div>
@@ -108,8 +115,8 @@ Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</cod
 <h2 id="s6">6. 第一個 commit</h2>
 <p>如果第 4、5 步 Claude 已經 commit 就跳過。自己做的話，檔案逐一加，不要 <code>git add .</code>：</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git status</code></pre></div>
-<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git add CLAUDE.md agent-workflow-playbook.md docs package.json bun.lock bunfig.toml tsconfig.json scripts src .claude .github .devcontainer .gitignore .env.example stryker.config.json</code></pre></div>
-<p>留著 <code>WORKING_AGREEMENT.md</code> 或 <code>templates\python</code> 的話，也逐一加上（<code>git add WORKING_AGREEMENT.md</code>、<code>git add templates</code>）。加完再跑一次 <code>git status</code>，不應該還有 untracked 的檔案。</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git add CLAUDE.md agent-workflow-playbook.md docs tasks templates package.json bun.lock bunfig.toml tsconfig.json scripts src .claude .github .devcontainer .gitignore .env.example stryker.config.json</code></pre></div>
+<p>加完再跑一次 <code>git status</code>，不應該還有 untracked 的檔案。</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git commit -m &quot;chore: start from Template&quot;</code></pre></div>
 <h2 id="s7">7. 放上 GitHub（新專案要，Template 不要）</h2>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>gh repo create my-new-app --private --source . --push</code></pre></div>
