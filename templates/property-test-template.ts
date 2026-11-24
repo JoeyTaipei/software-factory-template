@@ -1,4 +1,4 @@
-// Property test 範本（見 property-testing-playbook.md）
+// Property test 範本（見 /mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md）
 //
 // 用法：
 //   1. 在功能所在的 package 裡執行 `bun add -d fast-check`（多人專案只讓一個人裝）

@@ -1,7 +1,7 @@
 # Traceability: <name>
 
 <!--
-用法見 property-testing-playbook.md 第 4 步。結構依 CMU 17-313 P4 的 traceability/<andrewid>.md。
+用法見 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md` 第 4 步。結構依 CMU 17-313 P4 的 traceability/<andrewid>.md。
 複製到專案的 traceability/<name>.md（或 docs/），把 <...> 換成自己的內容。
 下方範例列是 opencode 權限規則的實際案例（已用真實程式碼驗證），換成自己的需求後刪掉。
 -->

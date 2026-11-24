@@ -5,8 +5,8 @@ description: Check whether property-based tests actually catch bugs - hand-write
 
 # Mutation testing (P5)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/mutation-testing-playbook.md`.
-Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `stryker.config.json`, `.github/workflows/mutation.yml`, `traceability-template.md` (Hand-written mutants, Stryker comparison, Agent failure case sections; Mutants it kills column).
+Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/mutation-testing-playbook.md`.
+Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `stryker.config.json`, `.github/workflows/mutation.yml`, `templates/traceability-template.md` (Hand-written mutants, Stryker comparison, Agent failure case sections; Mutants it kills column).
 Previous step: property-based tests with a traceability table (`property-testing` skill, P4).
 
 Talk to the user in Traditional Chinese, plain language, one everyday analogy per new concept, minimal code in chat. Keep technical terms in English (mutant, killed, survived, mutation score). Say explicitly whether a snippet goes into a file (📄), the terminal (💻), or the browser (🌐), and label expected output as output. Do mechanical work yourself (config files, `.gitignore`, installs, traceability boilerplate); leave predicting, running, and reading results to the user. Files you write stay technical.

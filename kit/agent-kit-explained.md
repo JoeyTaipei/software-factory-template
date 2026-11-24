@@ -48,7 +48,7 @@ flowchart TB
 | `.github/workflows/ci.yml`、`pr-check.yml` | **機器**（GitHub） | 每個 PR |
 | `.github/pull_request_template.md` | **人／Claude 填**，`pr-check` 和 `/verify-pr` 檢查 | 開 PR 時 |
 | `agent-workflow-playbook.md` | **人** | 想知道「一個任務怎麼從計畫走到 merge」 |
-| `production-playbook.md` 階段 11 | **人** | 只有無人值守的排程工作才需要 |
+| `kit/playbooks/production-playbook.md` 階段 11 | **人** | 只有無人值守的排程工作才需要 |
 | `templates/friction-log.md`（複製成 `tasks/friction-log.md`） | **Claude 寫**，**人**看 | 卡住或同一個錯犯第二次時記一行；之後照糾正階梯升級成 hook／測試 |
 | `templates/python/xdist_guard.py` | **人**（複製到 Python 專案） | 開 Python 專案、要平行跑測試時 |
 | `START-NEW-PROJECT.html` | **人** | 用 Template 開一個新專案時，從頭照著做 |

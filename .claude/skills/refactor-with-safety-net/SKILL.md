@@ -5,7 +5,7 @@ description: "Refactor one complex function without changing its behavior: pick 
 
 # Refactor with a safety net (P1B)
 
-Human version (Traditional Chinese, full explanations): `/mnt/c/Users/JoeyWu/projects/Template/refactoring-playbook.md`. Step-by-step course guide: `P1B-step-by-step-guide.md` in the same folder.
+Human version (Traditional Chinese, full explanations): `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/refactoring-playbook.md`. Step-by-step course guide: `/mnt/c/Users/JoeyWu/projects/Template/kit/course/P1B-step-by-step-guide.md`.
 
 ## How to talk to the user
 

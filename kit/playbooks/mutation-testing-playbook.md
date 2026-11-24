@@ -2,7 +2,7 @@
 
 > 🤖 **Claude Code 版**：`.claude/skills/mutation-testing/SKILL.md`（給 Claude Code 照著做的精簡指令；這份是給人讀的完整說明）。
 
-整理自 CMU 17-313 P5「Break and Fix」（Mutation Testing & Red Team），改成一個人也能用的版本。接在 P4 `property-testing-playbook.md` 後面：P4 把需求寫成 property 並放進 CI，P5 檢查這些 property **在程式寫錯時會不會真的失敗**。
+整理自 CMU 17-313 P5「Break and Fix」（Mutation Testing & Red Team），改成一個人也能用的版本。接在 P4 `kit/playbooks/property-testing-playbook.md` 後面：P4 把需求寫成 property 並放進 CI，P5 檢查這些 property **在程式寫錯時會不會真的失敗**。
 
 ```
 P4 property（CI 綠燈）→ 故意埋 bug（mutant）→ 跑測試 → killed / survived → 強化 property → 再跑
@@ -134,6 +134,12 @@ git checkout -- src/permission/index.ts   # 還原
 | 迴圈提早停 | `for (i < rules.length)` → `for (i < rules.length - 1)` |
 | 只處理第一個來源 | `[...defaults, ...user].find(...)` → `user.find(...)` |
 | 方向反了 | `find` ↔ `findLast`、`sort` 升冪 ↔ 降冪 |
+| Code clone（只改了其中一份） | 同一段邏輯有兩份副本，修 bug 只修了一份（opencode 的兩份 `wildcard.ts`） |
+| Aliasing／邊迭代邊修改 | 回傳內部陣列讓呼叫端改到；`for (x of set) set.delete(x)` |
+| Async：狀態宣告移到 `await` 之後 | `po.status = "booked"` 從 `await carrier()` 前面移到後面（見第 4 步 race 實例） |
+| Async：`await` 後少了重新檢查 | 等待後直接用等待前檢查過的條件 |
+
+（分類來源：MIT 6.102 Reading 2 的 boundary、Reading 13 的 rogue's gallery of bugs、Reading 16 的 race condition。）
 
 ### 製作與重放 patch
 
@@ -294,6 +300,9 @@ Stryker 產生的 9 個 mutant：
 | Assertion 太弱 | generator 有碰到，但 `expect` 沒檢查那個欄位 | 加強 assertion，或改用 model 比對整個結果 |
 | 需求沒涵蓋 | 改變的行為，任何一條 R# 都沒提到 | 回 P3／P4 補需求，再寫 property |
 
+- **把缺的 subdomain 寫出來**（MIT 6.102 Reading 2）：survivor 代表某個 partition 的某個 subdomain 沒被測到。寫出那個 partition（black-box 來自 spec；glass-box 來自實作的分支點，例如 ruleset 數量 0／1／≥2），加成 generator 的一層，並寫進 property 上方的 `Testing strategy` 註解。
+- **加強後的測試仍要 correct**：correct 的測試要接受**所有**合法實作。如果要 assert spec 沒承諾的行為才能殺掉 mutant，就把它歸類為 equivalent，或先改 spec。
+- **親眼看到轉換才算 killed**（Reading 13「If you didn't fix it, it isn't really fixed」）：套 patch → fail、還原 → pass。
 - **Equivalent mutant**：外部行為完全沒變，任何測試都殺不死。每個都要寫 2～3 句理由，最後的分數要同時報「Stryker 原始分數」和「排除 equivalent 後的分數」。
 
 ### 實例：H1 → 加強 R1 的 generator（現況，已驗證 2026-11-17，函式層）
@@ -324,6 +333,53 @@ test("R1: the last matching rule decides", () => {
 | Stryker（seed 42） | 仍是 9/9 killed |
 
 Counterexample 正好是真實情境：設定檔說 `*` allow，第二組規則對 `git *` 說 ask。
+
+### Async／共享狀態：race mutant（現況，已驗證 2026-11-17，函式層，業界常見）
+
+情境：B2B 下單系統，同一張 PO 被兩個 worker（或使用者連點兩次）同時處理，結果向 carrier 重複下單。正確做法是在 `await` **之前**先把狀態改掉（mutual exclusion：兩個 `await` 之間的程式不會被其他 async 程式插隊）。
+
+```ts
+async function bookPO(pos: Map<string, PO>, bookings: string[], id: string, carrier: () => Promise<unknown>) {
+  const po = pos.get(id)!
+  if (po.status !== "pending") return "skipped"
+  po.status = "booked"     // claim before the await
+  await carrier()          // other async calls can run here
+  bookings.push(id)
+  return "booked"
+}
+```
+
+Mutant：把 `po.status = "booked"` 移到 `await carrier()` 之後。
+
+```ts
+// Sequential example test
+await bookPO(pos, bookings, "PO-1", async () => {})
+await bookPO(pos, bookings, "PO-1", async () => {})
+expect(bookings).toEqual(["PO-1"])
+
+// Concurrent property: fast-check controls the interleaving
+await fc.assert(
+  fc.asyncProperty(fc.scheduler(), fc.integer({ min: 2, max: 4 }), async (s, n) => {
+    // Fresh state per run; shared state would leak between runs.
+    const pos = new Map([["PO-1", { id: "PO-1", status: "pending" as const }]])
+    const bookings: string[] = []
+    const calls = Array.from({ length: n }, () => bookPO(pos, bookings, "PO-1", () => s.schedule(Promise.resolve())))
+    await s.waitAll()
+    await Promise.all(calls)
+    expect(bookings).toEqual(["PO-1"])   // safety: booked at most once
+  }),
+  { seed: 42 },
+)
+```
+
+| 測試 | 原始程式 | Mutant |
+|---|---|---|
+| Sequential | pass | pass → **survived** |
+| `fc.scheduler()` property | pass | **fail → killed** |
+
+重點：
+- Race 是 heisenbug：一次一次依序跑永遠不會重疊，加 `console.log` 也可能讓它「消失」（只是被遮住）。要用 `fc.scheduler()` 讓 fast-check 控制每個 `await` 的恢復順序。
+- App 層的正式修法通常不是程式內的 flag，而是資料庫：transaction、`UPDATE ... WHERE status = 'pending'` 檢查影響列數、或 `po_number` 的 unique constraint／idempotency key。單元層用 `fc.scheduler()` 驗證演算法，整合層用兩個並行請求打 API 驗證資料庫約束。
 
 ## 第 5 步：AI 寫的測試失敗案例
 
@@ -373,6 +429,11 @@ fc.property(fc.array(rule, { minLength: 2 }), fc.nat(), (rules, index) => {
 
 值得注意：AI 自己想到了「規則分散在多組 ruleset」（`rules.slice(0, split), rules.slice(split)`），這正是我們自己的 R1 漏掉的（H1）。**AI 寫的測試不是全錯，是要驗證。**
 
+測試失敗時先除錯再修（MIT 6.102 Reading 13）：
+- **Check the plug**：測試本身對嗎？跑的程式是你改的那個檔案嗎？（AI 測試在正確程式上失敗；改錯 `wildcard.ts` 副本造成假 survived，都是這一類。）
+- **Delta debugging**：shrunk counterexample 和一個會通過的相鄰輸入是一組對照（`pattern: ""` fail、`pattern: "*"` pass），差異就是線索。跨 commit 突然失敗時用 `git bisect`。
+- **Audit trail**：在 traceability 記 hypothesis／prediction／observation，跟手寫 mutant 的「先寫預測」是同一件事。
+
 審 AI 測試的一條規則：**信任之前，先在原始程式上跑一次，再至少套一個 mutant 跑一次。**
 
 ## 第 6 步：Land through CI
@@ -408,7 +469,7 @@ CI：Template 的 `.github/workflows/mutation.yml` 在 PR 改到 `src/**` 時跑
 
 1. 複製 `stryker.config.json`，改 `commandRunner.command`（只跑 property 檔）和 `mutate`（只放需求涵蓋的行）。
 2. 在 property 測試檔固定 seed。
-3. 從 `traceability-template.md` 複製 Hand-written mutants、Stryker comparison、Agent failure case 三節。
+3. 從 `templates/traceability-template.md` 複製 Hand-written mutants、Stryker comparison、Agent failure case 三節。
 4. 照「⚡ 快速版」走一次。
 
 ### 常見軟體工程案例：Template 自己的 `src/server.ts`（現況，已驗證 2026-11-17）
@@ -478,9 +539,17 @@ ERROR Final mutation score 53.33 under breaking threshold 60, setting exit code 
 | 產生並執行 mutant | ✅ 自動 | Stryker（`stryker.config.json`） |
 | 分數下降時擋 PR | ✅ 自動（Template） | `.github/workflows/mutation.yml` + `thresholds.break`；opencode fork 沒加（monorepo、練習用） |
 | Stryker 報告不進 git | ✅ 自動 | `.gitignore`：`reports`、`.stryker-tmp` |
-| traceability 的 P5 欄位和三節 | ✅ 範本 | `traceability-template.md` |
+| traceability 的 P5 欄位和三節 | ✅ 範本 | `templates/traceability-template.md` |
 | 手寫 mutant | ❌ 手動 | 需要懂需求，工具產生不了（H1 就是例子） |
 | 寫預測 | ❌ 手動 | 預測的價值在於「人先想」 |
 | 判斷 survivor 原因、補 property | ❌ 手動 | 要判斷是 generator、assertion 還是需求的問題 |
 | Equivalent mutant 判定 | ❌ 手動 | 要論證「沒有任何輸入能看出差別」 |
 | 審 AI 寫的測試 | ❌ 手動 | 規則：先跑原始程式，再跑 mutant |
+
+## References
+
+- MIT 6.102 Reading 2, Testing: https://web.mit.edu/6.102/www/sp26/classes/02-testing/
+- MIT 6.102 Reading 13, (Avoiding) Debugging: https://web.mit.edu/6.102/www/sp26/classes/13-debugging/
+- MIT 6.102 Reading 14, Concurrency: https://web.mit.edu/6.102/www/sp26/classes/14-concurrency/
+- MIT 6.102 Reading 16, Mutual Exclusion: https://web.mit.edu/6.102/www/sp26/classes/16-mutual-exclusion/
+- CMU 17-313 P5: https://cmu-313.github.io/assignments/P5/1_break/

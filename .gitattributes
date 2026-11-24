@@ -1,0 +1,4 @@
+# Template-only files: left out of `git archive HEAD`, which starts every new project.
+kit/ export-ignore
+START-NEW-PROJECT.html export-ignore
+.gitattributes export-ignore

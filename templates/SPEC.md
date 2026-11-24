@@ -74,4 +74,5 @@ domain type at the boundary; nothing behind the boundary re-checks it. -->
 ## Architecture
 
 <!-- Modules and the one rule each enforces (e.g. "only src/supplier/ writes to the supplier"). Why: docs/decisions.md. -->
+<!-- Optional: a Mermaid `flowchart LR` of how data flows between these modules and the external boundaries; delete it rather than let it go stale. -->
 - `<src/module/>`: <its job and the rule it owns>

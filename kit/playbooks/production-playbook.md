@@ -2,7 +2,7 @@
 
 > 🤖 **Claude Code 版**：`.claude/skills/project-setup/SKILL.md`（給 Claude Code 照著做的精簡指令；這份是給人讀的完整說明）。
 
-> 設計層檢查清單（模組邊界、介面、設計審查、STRIDE、技術債）見 `design-checklist.md`。
+> 設計層檢查清單（模組邊界、介面、設計審查、STRIDE、技術債）見 `kit/design-checklist.md`。
 
 > 整理自 CMU 17-313 P1A 練習，以 opencode repo 的實際設定為證據。
 > 每個階段都分三部分：**目的**、**opencode 實際怎麼做**（附 repo 證據），以及**你的專案怎麼套用**。
@@ -396,7 +396,7 @@ async function pingHealthchecks(): Promise<void> {
 | 概念（出處） | 做法 | 怎麼確認 |
 |---|---|---|
 | Check-then-act 要在資料那一端做成不可分割（Reading 14） | 不要「先讀、判斷、再寫」。改用一個條件式更新（`UPDATE po SET status='booked' WHERE id=? AND status='open'`，看受影響的列數）、unique constraint（重複的那筆直接被拒絕），或對外部 API 送 idempotency key | 一個測試同時送兩個一樣的 request，斷言只有一筆成功、另一筆得到明確的 409 或 `already booked` |
-| 不可被打斷的區塊裡沒有 `await`（Reading 16） | 每個 `await` 都會讓別的程式先跑。「讀、改、寫」必須連續完成的區塊，中間不放 `await`，並加註 `// no await here`；必須等待時，等完**重新讀取並重新檢查**，再一次改完 | `fc.scheduler()` 測試（`mutation-testing-playbook.md`）；review 時看註解 |
+| 不可被打斷的區塊裡沒有 `await`（Reading 16） | 每個 `await` 都會讓別的程式先跑。「讀、改、寫」必須連續完成的區塊，中間不放 `await`，並加註 `// no await here`；必須等待時，等完**重新讀取並重新檢查**，再一次改完 | `fc.scheduler()` 測試（`kit/playbooks/mutation-testing-playbook.md`）；review 時看註解 |
 | Handler 裡沒有吃 CPU 的同步工作（Reading 17） | 一個 event loop：一個 request 算 2 秒，其他 request 全部等 2 秒。大的計算、壓縮、解析移到 worker 或背景工作，或切成小段 | 對那個 route 量回應時間，同時打一個 `/health` 看會不會被卡住 |
 | GET 沒有副作用，POST 不盲目重送（Reading 18） | GET 只讀，重複呼叫結果一樣；會改外部狀態的 POST 帶 idempotency key，送出後狀態不明時先查詢再決定要不要重送 | 每個 route 在 `docs/spec.md` 有一段（method、參數、status codes） |
 | 乾淨的 500（Reading 18） | Handler 最外層接住錯誤，回一個通用訊息加 request id；stack trace、內部路徑、secret 只進 log，不進回應 | 一個測試讓 handler 丟錯，斷言回應是 500、body 不含 `at ` 或檔案路徑 |

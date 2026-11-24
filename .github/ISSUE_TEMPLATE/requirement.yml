@@ -1,5 +1,5 @@
 name: 需求 (Requirement)
-description: 從訪談得到、可以用測試檢查的一條需求（選用：一般把需求集中在 traceability-template.md，想在看板上追蹤單條需求時才用）
+description: 從訪談得到、可以用測試檢查的一條需求（選用：一般把需求集中在 templates/traceability-template.md，想在看板上追蹤單條需求時才用）
 title: "[Req] "
 labels: ["requirement"]
 body:
