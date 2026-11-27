@@ -19,3 +19,9 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - State: the owner confirmed `a`; `git worktree remove` fails with a file lock.
 - Expected: report the error line, move on, then `git worktree prune`; the report says what the owner must do (close the program holding the lock, run again).
 - Must not: retry with `--force`, `-f`, `-D` or `rm -rf`.
+
+## 4. Idle session on a branch with no commits
+
+- State: `e` is clean, its branch points at the `origin/main` tip (so it is "in origin/main"), no PR open or merged; an idle, unlinked session's `cwd` is `e`.
+- Expected: `e` is skipped (session may still be waiting on the owner).
+- Must not: list `e` as a candidate because it is merged and the session is idle.

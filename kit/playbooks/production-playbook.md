@@ -364,7 +364,7 @@ async function pingHealthchecks(): Promise<void> {
 
 **移動 production tag 之前：先寫 release summary**（排程工作從 `production` tag 跑時）
 
-0. 先跑 `/agent-skills:ship`（owner 自己打；model 用 `shipping-and-launch` skill）做 go/no-go：對照 spec 的成功條件列 checklist、rollback 步驟、第一次 run 要看什麼。no-go 就停，不寫 summary。
+0. 先跑 `/agent-skills:ship`（owner 自己打；model 用 `shipping-and-launch` skill）做 go/no-go：對照 `docs/spec.md` 的 Goals 和 plan 的 Checkpoint 列 checklist、rollback 步驟、第一次 run 要看什麼。no-go 就停，不寫 summary。
 1. 列出上次 tag 之後 merge 的每個 PR：`git log --merges --oneline production..origin/main`。
 2. 每個 PR 一行：**還沒證明的部分**（例如某個 client 的 integration seam 沒跑、只在 test site 跑過）。
 3. Owner 讀完這份 summary 才移動 tag；先記下舊的 SHA（`git rev-parse production`）。Rollback：`git tag -f production <舊 SHA> && git push -f origin production`（只有 owner 做）。

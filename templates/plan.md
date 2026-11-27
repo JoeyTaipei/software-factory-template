@@ -1,4 +1,4 @@
-<!-- How this file is written (source: the plan structure run on PO Agent, written by `/agent-skills:plan` from the spec):
+<!-- How this file is written (written by `/agent-skills:plan` from the spec):
 - Copy to the new repo as tasks/plan.md when <owner> types `/agent-skills:plan`; the plan fills it from docs/spec.md and docs/decisions.md.
 - Before <owner> approves it, challenge the key decisions once in a fresh context with `agent-workflow-playbook.md`'s doubt review (agent-skills:doubt-driven-development); record what changed under "Decisions from the doubt review".
 - Approval freezes it: after that, a behaviour change needs a dated docs/decisions.md entry plus the docs/spec.md lines and this file, in the same commit.
@@ -52,7 +52,7 @@ Delete sections that don't apply; keep the headings that do in this order. -->
 - <Each Must-never point this task comes near, and the test that pins it.>
 
 **Verify:** `bun run check` → `check: all passed`; <the task's own evidence>.
-**Files:** `<path>`, `<path>`. **Scope:** <S / M / L>. **Risk:** <low / medium / high, with the reason; at least what `bun scripts/risk.ts` computes for these Files>.
+**Files:** `<path>`, `<path>`. **Scope:** <S / M / L>. **Risk:** <low / medium / high, with the reason; at least the highest tier these Files match in `scripts/risk-paths.json`>.
 **Ask first:** <a choice that is <owner>'s, or "none">.
 
 ### Checkpoint: Phase 1

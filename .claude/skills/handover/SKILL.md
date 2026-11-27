@@ -28,4 +28,4 @@ When to use it: `agent-workflow-playbook.md` → When to clear context (a big go
    - **Known doc drift,** if any.
    - **How we work:** linked task sessions on a fresh branch from `main` (`/start-task`); the advisor verifies each PR with `/verify-pr`; the owner gets only decisions, protected-path merges and releases; reply in the owner's language.
 4. No secrets, real client data, addresses or personal details in the block.
-5. After the owner pastes it into the new chat: message every task session this chat started with the new advisor's id, so reports go to one place. This chat merges nothing after the handover.
+5. End the block with one line for the owner: "After pasting this, come back here with the new chat's session id." When they do, message every task session this chat started with that id, so reports go to one place. This chat merges nothing after the handover.

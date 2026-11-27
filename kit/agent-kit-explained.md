@@ -41,6 +41,7 @@ flowchart TB
 | `.claude/hooks/guard-bash.mjs`、`protect-paths.mjs` | **機器** | 每個 Bash／Edit／Write 之前 |
 | `.claude/skills/verify-pr/` | **Claude** | 你說「verify PR 12」或 `/verify-pr 12` 時 |
 | `.claude/skills/quick-check/` | **Claude** | 寫程式中途、`/quick-check` 時 |
+| `.claude/skills/start-task/`、`handover/`、`cleanup-worktrees/` | **Claude**（advisor）；`/handover` 只有**人**能打 | 開下一個任務、換 advisor 對話、清掉 merge 完的 worktree 時（哪個階段用哪個 skill：playbook 第 7 節 Lifecycle map） |
 | `.claude/agents/pr-reviewer.md` | **Claude**（另一個乾淨的 sub-agent） | 只有 high risk 的 PR |
 | `scripts/check.ts`（`bun run check`） | **機器**（人和 Claude 都會叫它） | 開 PR 前、CI 每個 commit |
 | `scripts/risk.ts` + `risk-paths.json` | **機器**；`risk-paths.json` 由**人**每個專案改一次 | 開 PR 前、`/verify-pr` 裡 |

@@ -24,7 +24,7 @@ git -C <repo> log --oneline -1 origin/main
 
 - If the previous task's PR is still open and this task builds on it, say so in one line and stop.
 - If the main checkout is on `main` with no tracked changes, `git -C <repo> pull -q`. Never switch a branch another session is using.
-- **WIP limit: at most 2 coding task sessions at once** (playbook section 6; advisor and read-only sessions don't count). Count linked sessions (`list_sessions` with `linked: true`) that are working or waiting on a task branch with no merged PR. At 2, don't start: say in one line which two are open and that the next starts when one merges. The owner can lift it for one start by saying so.
+- **WIP limit: at most 2 coding task sessions at once** (playbook section 6; advisor and read-only sessions don't count). Count task sessions that are working or waiting on a task branch with no merged PR: linked sessions (`list_sessions` with `linked: true`) plus any session named under "In flight" in the handover this chat started from (a previous advisor's sessions aren't linked to this chat). At 2, don't start: say in one line which two are open and that the next starts when one merges. The owner can lift it for one start by saying so.
 - Run `/cleanup-worktrees report`. Under 5 candidates: mention the count in the step 4 report line. 5 or more: run `/cleanup-worktrees` (it asks the owner once) before step 2.
 
 ## 2. Pick the task
@@ -33,7 +33,7 @@ git -C <repo> log --oneline -1 origin/main
 
 - **By-hand task:** don't start a session. Tell the owner in a few lines what the task needs from them.
 - **Needs not met** (the task's **Needs** names an unmerged task or an unanswered decision): say which, and start that first or stop.
-- **Decision batch first** (build loop step 0): if this task has an ask-first point or an open behaviour choice not yet answered in `docs/decisions.md`, ask it now together with the same kind of question for the next two or three tasks (one AskUserQuestion, at most four questions, each with a recommendation). Record the answers in `docs/decisions.md` (in the task's PR, or a docs PR if several tasks share them) before starting.
+- **Decision batch first** (build loop step 0): if this task has an ask-first point or an open behaviour choice not yet answered in `docs/decisions.md`, ask it now together with the same kind of question for the next two or three tasks (one AskUserQuestion, at most four questions, each with a recommendation). The answers go into the brief's "Decided already", and the task session records each as a dated `docs/decisions.md` entry in its PR; answers for later tasks also go in that entry, so they survive a handover. Never edit the main checkout yourself.
 - Read the task's section: Description, Needs, Acceptance, Files, Risk, Ask first.
 
 ## 3. Start the session
@@ -49,7 +49,7 @@ Task: <N> in tasks/plan.md (<title>), this one task only. Use the incremental-im
 
 Key points: <3-6 lines from the task's Acceptance and any notes carried over from the previous PR's review>.
 
-Decided already (<owner>, <date>; don't ask again): <each answer from the decision batch, one line each, or "none">. Ask <owner> only about a choice not covered here.
+Decided already (<owner>, <date>; don't ask again): <each answer from the decision batch, one line each, or "none">. Record each as a dated docs/decisions.md entry in this PR. Ask <owner> only about a choice not covered here.
 
 Tests: the fewest that pin the acceptance criteria and Must-never points; no mocking our own code, fakes only at the boundaries (outside systems, the clock, the network). No tautological test: write expected values from docs/spec.md or the plan, never computed the way the code computes them. Pick cases by partitioning the spec (each rule's in, out and boundary). Every bug gets a regression test that fails without the fix; for a bug that isn't obvious, use the diagnosing-bugs skill.
 
@@ -59,14 +59,14 @@ Workflow (agent-workflow-playbook.md, build loop):
 1. Write the failing tests, show they fail for the expected reason, commit them as test:, and carry on (no review stop). Stop and ask only for a behaviour choice that is <owner>'s, with your recommendation. Use /quick-check while coding.
 2. Code until `bun run check` prints "check: all passed", the task's tests pass and `git diff <test commit>..HEAD -- <test paths>` is empty. Commit as feat: (fix: for a bug). A behaviour change or a loosened control adds a dated docs/decisions.md entry plus the docs/spec.md lines in the same commit; tick the task in tasks/todo.md.
 3. Write the PR description per .github/pull_request_template.md (build loop step 5): Intent opening with 3-5 plain lines, What changed, Risk (at least what `bun scripts/risk.ts` prints), Testing with the pasted check tail.
-4. Review once, by risk (step 6): low = none; medium = one read-only sub-agent with the code-review-and-quality skill on `git diff origin/main...HEAD`, AGENTS.md Must never and the PR's Intent, plus the Spec pass; high = tell the advisor, who runs the pr-reviewer second-model review on your worktree. Answer each finding "must-fix or overthinking" in one line, fix the must-fixes once, and paste the triage into the PR.
+4. Review once, by risk (step 6, with its MIT checklist): low = none; medium = one review with the code-review-and-quality skill (in this session or a read-only sub-agent) on `git diff origin/main...HEAD`, AGENTS.md Must never and the PR's Intent, plus the Spec pass; high = tell the advisor, who runs the pr-reviewer second-model review on your worktree, and if it touches auth, payments or writes to an outside system, also run /security-review once. Answer each finding "must-fix or overthinking" in one line, fix the must-fixes once, and paste the triage into the PR.
 5. Push, open a PR to main (don't merge), report the URL. The advisor verifies it with /verify-pr.
 ```
 
 Add when they apply:
 
 - **Ask-first points** from the task not covered by the decision batch: `Stop and ask <owner> before <point>.`
-- **High risk** (`bun scripts/risk.ts` on the task's Files, or the plan's Risk): `Before coding, challenge the key decisions (how data is written, what happens on failure, whether it can be undone) once with the doubt-driven-development skill in a fresh sub-agent.`
+- **High risk** (the plan's Risk, or any of the task's Files matching a `high` glob in `scripts/risk-paths.json`; `bun scripts/risk.ts` needs a branch, so it can't run before the session exists): `Before coding, challenge the key decisions (how data is written, what happens on failure, whether it can be undone) once with the doubt-driven-development skill in a fresh sub-agent.`
 - **Refactor** (Acceptance says behaviour unchanged): `Use /refactor-with-safety-net: prove coverage first, hand-written mutants per function, tests and refactor in separate commits.`
 - **Touches code shared by several clients** (or sites, tenants, integrations): `Run every client's integration seam, or put the shared refactor in its own PR first.`
 - **Brief add-ons** from the per-project inputs.
