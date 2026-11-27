@@ -1,15 +1,22 @@
 {
-  "$comment": "Path table for scripts/risk.ts. Globs are repo-relative (Bun.Glob syntax); the first matching tier wins, highest first. Edit per project: add every folder that handles auth, money, schema or an outside system. 'protected' PRs are merged only by the owner, never by /verify-pr.",
+  "$comment": "Path table for scripts/risk.ts and scripts/protected-paths.ts. Globs are repo-relative (Bun.Glob syntax); the first matching tier wins, highest first. Edit per project: add every folder that handles auth, money, schema or an outside system. 'protected' = the agent's controls and the check's own rules: a PR touching one fails the required `protected-paths` check, so only the owner merges it (GitHub bypass), never /verify-pr.",
   "high": [
     { "glob": "**/auth/**", "why": "authentication and sessions" },
     { "glob": "**/payments/**", "why": "money moves" },
     { "glob": "**/billing/**", "why": "money moves" },
     { "glob": "**/migrations/**", "why": "database schema" },
     { "glob": ".github/workflows/**", "why": "CI" },
+    { "glob": ".github/**", "why": "PR template and repo automation" },
     { "glob": ".claude/**", "why": "agent permissions, hooks, skills" },
+    { "glob": ".husky/**", "why": "git hooks" },
     { "glob": "scripts/check.ts", "why": "the check (= CI)" },
     { "glob": "scripts/risk.ts", "why": "the risk rules" },
-    { "glob": "scripts/risk-paths.json", "why": "the risk rules" }
+    { "glob": "scripts/risk-paths.json", "why": "the risk rules" },
+    { "glob": "scripts/protected-paths.ts", "why": "the protected-paths gate" },
+    { "glob": ".oxlintrc.json", "why": "the check's lint rules" },
+    { "glob": "tsconfig.json", "why": "the check's type rules" },
+    { "glob": "bunfig.toml", "why": "the check's test and install rules" },
+    { "glob": "stryker.config.json", "why": "the mutation-score gate" }
   ],
   "medium": [
     { "glob": "src/**", "why": "product code" },
@@ -21,8 +28,19 @@
     ".claude/hooks/**",
     ".claude/settings*.json",
     ".claude/skills/verify-pr/**",
-    ".github/workflows/**",
-    "scripts/risk-paths.json"
+    ".github/**",
+    ".husky/**",
+    "scripts/risk-paths.json",
+    "scripts/risk.ts",
+    "scripts/check.ts",
+    "scripts/check-versions.ts",
+    "scripts/protected-paths.ts",
+    "package.json",
+    "bun.lock",
+    ".oxlintrc.json",
+    "tsconfig.json",
+    "bunfig.toml",
+    "stryker.config.json"
   ],
   "largePr": 400
 }

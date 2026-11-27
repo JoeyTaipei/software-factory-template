@@ -1,0 +1,48 @@
+# Required status check: fails when a PR changes a path listed in scripts/risk-paths.json → protected
+# (the agent's controls and the check's own rules). GitHub then refuses /verify-pr's pinned merge,
+# so only the owner merges such a PR, with GitHub's bypass (guard-bash blocks `--admin` for the agent).
+#
+# Trust boundary: pull_request_target runs THIS file, the script and the list from main, never the
+# PR's copy, so a PR can't loosen the gate it is judged by. It never checks out or runs PR code:
+# the changed files come from the GitHub API. No secrets but the read-only GITHUB_TOKEN.
+# Setup: branch protection on main requires the `protected-paths` check (START-NEW-PROJECT step 7).
+name: protected-paths
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+concurrency:
+  group: protected-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  protected-paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Actions are pinned to commit SHAs: tags can be moved, SHAs cannot.
+      # On pull_request_target this checks out main (the base), not the PR.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      # No `bun install`: the script imports nothing outside the repo.
+      # A rename lists both paths, so moving a file out of a protected folder still counts.
+      - name: Check the PR's changed paths against main's protected list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed.txt"
+          bun scripts/protected-paths.ts < "$RUNNER_TEMP/changed.txt"
