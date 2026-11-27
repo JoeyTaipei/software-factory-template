@@ -140,7 +140,7 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <li>寫程式時：<code>/quick-check</code> 跑快速檢查；正式的 gate 是 <code>bun run check</code>（= CI）。</li>
 <li>PR：Intent、What changed、Risk（<code>bun scripts/risk.ts</code> 算的等級）、如何測試。高風險加 <code>pr-reviewer</code> 第二模型 review；碰到 auth、付款或對外部系統的寫入時，再加跑內建的 <code>/security-review</code>。</li>
 <li>重構：<code>/refactor-with-safety-net</code>（先手寫 1-2 個 mutant 確認測試抓得到）。</li>
-<li>每週：<code>bun scripts/metrics.ts</code> 看 cycle time 和每個 PR 你介入幾次。</li>
+<li>每週：<code>bun scripts/metrics.ts</code> 看 cycle time 和每個 PR 你介入幾次。每個階段一次：<code>bun scripts/review-digest.ts</code> 列出在兩個以上 PR 重複出現的 review 意見，逐條決定要不要變成 check。</li>
 <li>同一個錯犯兩次：加 hook、測試或 skill 擋住；真的沒辦法才在 CLAUDE.md 加一行。</li>
 <li>學到通用的教訓：回頭更新 Template（在 Template 資料夾 commit），下一個專案就自動帶著。</li>
 </ul>

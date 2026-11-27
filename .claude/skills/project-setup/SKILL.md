@@ -34,6 +34,7 @@ All in the Template repo (https://github.com/JoeyTaipei/software-factory-templat
 | `scripts/check.ts` | `bun run check` (= CI): versions, repo data (no `.env`, `logs/`, `private/`, `secrets/`, `*.har`), lint, typecheck, test, build; `--quick <test paths>` |
 | `scripts/risk.ts`, `scripts/risk-paths.json` | PR risk from changed files; the path table (high, medium, protected) is per-project config |
 | `scripts/metrics.ts` | Weekly factory metrics from merged PRs (cycle time, human touches per PR); needs `gh` |
+| `scripts/review-digest.ts` | Review findings of merged PRs grouped by area and repeated wording, with candidates for a check (seen in 2+ PRs) and friction-log Proposed rows; needs `gh` |
 | `templates/AGENTS.md`, `templates/CLAUDE.md`, `docs/decisions.md` | Shared agent rules (AGENTS.md) and the Claude Code file that imports them, to copy and fill; the decision log stub |
 | `.claude/settings.json`, `.claude/hooks/` | allow/ask/deny (dangerous commands in deny), `guard-bash.mjs` and `protect-paths.mjs` hooks (node first, else bun; fail closed) |
 | `.claude/skills/verify-pr`, `quick-check`, `.claude/agents/pr-reviewer.md` | Verify and merge a PR; fast inner-loop check; second-model review for high risk |
