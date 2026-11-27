@@ -1,0 +1,85 @@
+---
+name: start-task
+description: Start the next build task as a linked session in its own worktree, with the standard brief (tests first, no review stop, Must-never points, the decisions already made). Use when the owner says "start <N>", "start the next one", "next" after a merge, or "/start-task <N>".
+argument-hint: <task number, e.g. 2.4> (optional - default is the next unchecked task)
+---
+
+# Start a task
+
+Run every step yourself, from the advisor conversation. Ask the owner only where a step below says so. The flow this skill serves is `agent-workflow-playbook.md` → section 7 (Lifecycle map and build loop steps 0-1).
+
+**Per-project inputs** (fill in once, when the project is created):
+
+- Where tasks live: `tasks/plan.md` + `tasks/todo.md` (solo, from `templates/plan.md`) or GitHub Issues (team).
+- **By-hand tasks**: the marker the plan uses for steps only the owner can do (e.g. "· by hand").
+- **Brief add-ons**: project lines added to the brief when they apply (step 3), e.g. a shared test system, real data, a refactor.
+
+## 1. Main is up to date and the last PR is merged
+
+```bash
+git -C <repo> fetch -q
+gh pr list --state open --limit 5
+git -C <repo> log --oneline -1 origin/main
+```
+
+- If the previous task's PR is still open and this task builds on it, say so in one line and stop.
+- If the main checkout is on `main` with no tracked changes, `git -C <repo> pull -q`. Never switch a branch another session is using.
+- **WIP limit: at most 2 coding task sessions at once** (playbook section 6; advisor and read-only sessions don't count). Count linked sessions (`list_sessions` with `linked: true`) that are working or waiting on a task branch with no merged PR. At 2, don't start: say in one line which two are open and that the next starts when one merges. The owner can lift it for one start by saying so.
+- Run `/cleanup-worktrees report`. Under 5 candidates: mention the count in the step 4 report line. 5 or more: run `/cleanup-worktrees` (it asks the owner once) before step 2.
+
+## 2. Pick the task
+
+`$ARGUMENTS`, or the first unchecked task in `tasks/todo.md` in the order of `tasks/plan.md` (team: the top Ready Issue).
+
+- **By-hand task:** don't start a session. Tell the owner in a few lines what the task needs from them.
+- **Needs not met** (the task's **Needs** names an unmerged task or an unanswered decision): say which, and start that first or stop.
+- **Decision batch first** (build loop step 0): if this task has an ask-first point or an open behaviour choice not yet answered in `docs/decisions.md`, ask it now together with the same kind of question for the next two or three tasks (one AskUserQuestion, at most four questions, each with a recommendation). Record the answers in `docs/decisions.md` (in the task's PR, or a docs PR if several tasks share them) before starting.
+- Read the task's section: Description, Needs, Acceptance, Files, Risk, Ask first.
+
+## 3. Start the session
+
+`start_session` with `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `source_branch: "main"`, `branch_name: "<phase>-<N>-<slug>"` (e.g. `p2-2.4-address`), a short `name` (`task-2-4`). Write a bold title line and one sentence just before the call.
+
+**Brief (`prompt`)**, filled in for the task:
+
+```text
+You're in your own git worktree on a new branch cut from up-to-date main. Follow CLAUDE.md and AGENTS.md exactly. You are the one session that owns this task: only you commit and open its PR.
+
+Task: <N> in tasks/plan.md (<title>), this one task only. Use the incremental-implementation and test-driven-development skills by name; AGENTS.md and the commit rule below win over them. Read its Acceptance, docs/spec.md <sections>, and the code it builds on: <files>.
+
+Key points: <3-6 lines from the task's Acceptance and any notes carried over from the previous PR's review>.
+
+Decided already (<owner>, <date>; don't ask again): <each answer from the decision batch, one line each, or "none">. Ask <owner> only about a choice not covered here.
+
+Tests: the fewest that pin the acceptance criteria and Must-never points; no mocking our own code, fakes only at the boundaries (outside systems, the clock, the network). No tautological test: write expected values from docs/spec.md or the plan, never computed the way the code computes them. Pick cases by partitioning the spec (each rule's in, out and boundary). Every bug gets a regression test that fails without the fix; for a bug that isn't obvious, use the diagnosing-bugs skill.
+
+Reports: <owner's language> (code and repo text stay English); open with a one-line recap in plain words, ask one question at a time, end with the next action.
+
+Workflow (agent-workflow-playbook.md, build loop):
+1. Write the failing tests, show they fail for the expected reason, commit them as test:, and carry on (no review stop). Stop and ask only for a behaviour choice that is <owner>'s, with your recommendation. Use /quick-check while coding.
+2. Code until `bun run check` prints "check: all passed", the task's tests pass and `git diff <test commit>..HEAD -- <test paths>` is empty. Commit as feat: (fix: for a bug). A behaviour change or a loosened control adds a dated docs/decisions.md entry plus the docs/spec.md lines in the same commit; tick the task in tasks/todo.md.
+3. Write the PR description per .github/pull_request_template.md (build loop step 5): Intent opening with 3-5 plain lines, What changed, Risk (at least what `bun scripts/risk.ts` prints), Testing with the pasted check tail.
+4. Review once, by risk (step 6): low = none; medium = one read-only sub-agent with the code-review-and-quality skill on `git diff origin/main...HEAD`, AGENTS.md Must never and the PR's Intent, plus the Spec pass; high = tell the advisor, who runs the pr-reviewer second-model review on your worktree. Answer each finding "must-fix or overthinking" in one line, fix the must-fixes once, and paste the triage into the PR.
+5. Push, open a PR to main (don't merge), report the URL. The advisor verifies it with /verify-pr.
+```
+
+Add when they apply:
+
+- **Ask-first points** from the task not covered by the decision batch: `Stop and ask <owner> before <point>.`
+- **High risk** (`bun scripts/risk.ts` on the task's Files, or the plan's Risk): `Before coding, challenge the key decisions (how data is written, what happens on failure, whether it can be undone) once with the doubt-driven-development skill in a fresh sub-agent.`
+- **Refactor** (Acceptance says behaviour unchanged): `Use /refactor-with-safety-net: prove coverage first, hand-written mutants per function, tests and refactor in separate commits.`
+- **Touches code shared by several clients** (or sites, tenants, integrations): `Run every client's integration seam, or put the shared refactor in its own PR first.`
+- **Brief add-ons** from the per-project inputs.
+
+**`background`** (80+ characters): the project in one line, the current phase, which tasks have merged, and "this session does <N> only; an advisor relays <owner>'s answers, verifies your PR and merges it once it passes."
+
+## 4. Report
+
+One line to the owner: the task, the session link `[title](#<session id>)`, and when they'll hear next (a choice that is theirs, or the PR). Then end the turn; don't poll.
+
+## When the session reports
+
+- **A choice for the owner:** bring it to them in plain words, one question, with your recommendation. Relay the answer with `SendMessage`, quoting the owner's words.
+- **High risk:** launch the `pr-reviewer` agent on the task's worktree (playbook appendix); send its findings to the task session for triage.
+- **PR:** run `/verify-pr <n>`.
+- **Blocked by a hook:** don't let it work around the hook (`cp`, another tool, another path). Report it to the owner; hooks are theirs.
