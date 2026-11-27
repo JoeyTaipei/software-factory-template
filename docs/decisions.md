@@ -21,10 +21,6 @@ Source of truth for the decisions behind the spec (`docs/spec.md`) and the docs.
 - **Carried in:** the files and spec lines changed in the same commit (e.g. `AGENTS.md` Must never #2, `.claude/settings.json` deny).
 ```
 
-## Status
-
-<!-- One line per decision, newest first: "- **<date>: <title>** (entry below)". -->
-
 ---
 
 <!-- Entries go below, newest first. -->

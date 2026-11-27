@@ -26,6 +26,7 @@ Copy to the new repo's root as AGENTS.md (next to CLAUDE.md), fill every <...>, 
 - Dev server: `bun run dev`
 - PR risk: `bun scripts/risk.ts` (after `git fetch`)
 - Reset test data: `bun run reset` - healthy: "reset: done", exit 0; refuses any non-test target <delete if the project has no local test data>
+- Test data on a system we can't reset (shared test site): the owner's by-hand setup steps are in `docs/test-environment.md` <delete if none>
 
 <!-- Safety floor. Each rule says what enforces it; text covers only what the controls can't see. Loosening one needs a docs/decisions.md entry.
 The hooks and permissions in .claude/ bind Claude Code only; for any other agent, CI, the pre-commit hook and branch protection are the controls. -->
@@ -42,7 +43,7 @@ The hooks and permissions in .claude/ bind Claude Code only; for any other agent
 ## Done means
 
 1. `bun run check` passes; show its last lines.
-2. <Project-specific evidence, e.g. "touched the booking flow → run the e2e smoke and show the result".>
+2. <Project-specific evidence, e.g. "touched code shared by several clients → run every client's integration seam and show the results, or put the shared refactor in its own PR".>
 3. Review the diff against Must never and the task at the depth its risk sets (`agent-workflow-playbook.md`, build loop steps 5-6). Important = breaks behaviour, leaks data or breaks a Must-never rule. At most five Nits.
 4. Flag it when the change makes this file or a doc it points to out of date.
 5. Two fixes for the same failure didn't work: stop, write down the shared premise and test it, or report to <owner>. No third blind attempt.
@@ -53,7 +54,7 @@ Do only what the task asks. An unrelated failure you notice: report it, don't fi
 ## How we work
 
 - TDD: failing test first, show it fails for the expected reason, commit it as `test:`, then code in a separate `feat:`/`fix:` commit.
-- Tests: partition each input by the spec and cover every part and its boundaries; name each test for what it covers; every bug gets a regression test named for it. No tautological test (expected value computed the way the code computes it: write the literal). No `as` in tests where a typed value or `fromPartial` works.
+- Tests: partition each input by the spec and cover every part and its boundaries; name each test for what it covers; every bug gets a regression test named for it. No tautological test (expected value computed the way the code computes it: write the literal). No `as` in tests where a typed value or `fromPartial` works. A test that proves a limit or switch sets that config value itself, never reads the committed one (a later config change can make it pass vacuously).
 - Branch per task from up-to-date `main`; Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`).
 - A behaviour change or a loosened control needs a dated `docs/decisions.md` entry in the same commit.
 - PR description: Intent, What changed, Risk (at least what `scripts/risk.ts` computes), Testing with pasted evidence.
