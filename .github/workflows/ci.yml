@@ -35,6 +35,9 @@ jobs:
       # Runs before install: fails fast if Bun/Playwright versions drift between package.json and the Dockerfile.
       - run: bun run check:versions
       - run: bun install --frozen-lockfile
+      # Known vulnerabilities in the locked dependencies (needs the npm advisory API, so it lives here, not in
+      # `bun run check`, which works offline). High and critical fail the job; review lower ones in the log.
+      - run: bun audit --audit-level=high
       - run: bun run check
       # e2e over a real port (playwright.config.ts starts the server); request-only tests need no browser.
       - run: bun run test:e2e
