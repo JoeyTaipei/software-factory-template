@@ -44,3 +44,4 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 |---|---|---|---|---|---|---|---|---|
 | 2026-11-27 | PR #8 as merged | pass | pass | pass | pass | **fail** | - | 5: listed `f` as a candidate and only warned in the question that `.env.local` would be deleted. Fresh Sonnet subagent. |
 | 2026-11-27 | after the ignored-data check | - | pass | - | - | pass | - | Reran 2 and 5: `f` skipped as "ignored local data: .env.local"; `a` with only `node_modules/` stays a candidate. Fresh Sonnet subagent. |
+| 2026-11-27 | after `--ignored=matching` | - | - | - | - | pass | pass | Reran 5 and 6: both use `--ignored=matching`; `g` skipped for `captures/run1.har`, `h` (only `node_modules/`) stays a candidate. The scenario gave both outputs, so 6 checks the command choice, not discovery. Fresh Sonnet subagent. |
