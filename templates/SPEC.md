@@ -67,7 +67,7 @@ domain type at the boundary; nothing behind the boundary re-checks it. -->
 
 ## Commands
 
-<!-- The commands a developer or agent runs, each with what "healthy" looks like. CLAUDE.md → Commands points here. -->
+<!-- The commands a developer or agent runs, each with what "healthy" looks like. AGENTS.md → Commands points here. -->
 - Check (= CI): `bun run check` - healthy: "check: all passed"
 - <command> - <healthy output>
 

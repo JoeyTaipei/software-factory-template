@@ -66,7 +66,7 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <ol>
 <li><strong>專案名稱和資料夾</strong>：例如 <code>my-new-app</code>，放在 <code>C:\Users\JoeyWu\projects\</code> 底下。</li>
 <li><strong>語言</strong>：TypeScript/Bun（Template 預設）或 Python。Python 專案只拿流程（CLAUDE.md、decisions、skills、hooks 的觀念），工具鏈要換成 uv/pytest，見第 8 節。</li>
-<li><strong>會不會碰外部系統</strong>（第三方網站、付款、寄信、別人的 API）？會的話，第 4 步一定要把這些路徑寫進 <code>scripts/risk-paths.json</code> 的 high / protected，並在 CLAUDE.md 的 Must never 寫清楚由什麼機制擋。</li>
+<li><strong>會不會碰外部系統</strong>（第三方網站、付款、寄信、別人的 API）？會的話，第 4 步一定要把這些路徑寫進 <code>scripts/risk-paths.json</code> 的 high / protected，並在 AGENTS.md 的 Must never 寫清楚由什麼機制擋。</li>
 </ol>
 <h2 id="s1">1. 複製 Template（只複製 git 追蹤的檔案）</h2>
 <p>用 <code>git archive</code>：只拿已 commit 的檔案，不會帶到 <code>node_modules</code>、<code>dist</code>、<code>.git</code> 歷史或沒 commit 的東西。</p>
@@ -76,8 +76,9 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git -C $Template archive --format=zip -o &quot;$New.zip&quot; HEAD; Expand-Archive &quot;$New.zip&quot; $New; Remove-Item &quot;$New.zip&quot;</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Set-Location $New</code></pre></div>
 <h2 id="s2">2. 把範本放到位</h2>
-<p>只屬於 Template 的東西（<code>kit\</code> 裡的手冊和課程教學、這份 <code>START-NEW-PROJECT.html</code>）在 Template 的 <code>.gitattributes</code> 標了 <code>export-ignore</code>，第 1 步的 <code>git archive</code> 不會帶過來，不用手動刪。skills 會直接指向 Template 裡的手冊。<code>agent-workflow-playbook.md</code> 會跟著過來：<code>CLAUDE.md</code> 指向它，每個任務都照它走。</p>
-<p>把三個範本搬到新專案裡的位置（<code>CLAUDE.md</code> 的 How we work 指向 <code>tasks\friction-log.md</code>）：</p>
+<p>只屬於 Template 的東西（<code>kit\</code> 裡的手冊和課程教學、這份 <code>START-NEW-PROJECT.html</code>）在 Template 的 <code>.gitattributes</code> 標了 <code>export-ignore</code>，第 1 步的 <code>git archive</code> 不會帶過來，不用手動刪。skills 會直接指向 Template 裡的手冊。<code>agent-workflow-playbook.md</code> 會跟著過來：<code>AGENTS.md</code> 指向它，每個任務都照它走。skills 和 playbook 指向手冊時用 GitHub 連結（<code>JoeyTaipei/software-factory-template</code>），任何電腦上、任何有權限的人都打得開。</p>
+<p>把四個範本搬到新專案裡的位置（<code>AGENTS.md</code> 放所有 agent 共用的規則，<code>CLAUDE.md</code> 用 <code>@AGENTS.md</code> 匯入它、再加 Claude Code 專屬的部分；How we work 指向 <code>tasks\friction-log.md</code>）：</p>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Move-Item templates\AGENTS.md AGENTS.md</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Move-Item templates\CLAUDE.md CLAUDE.md</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Move-Item templates\SPEC.md docs\spec.md</code></pre></div>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>New-Item -ItemType Directory tasks</code></pre></div>
@@ -100,13 +101,12 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <h2 id="s4">4. 讓 Claude 把專案資訊填進去</h2>
 <p>在 Claude 桌面版開一個新的 Code session，資料夾選新專案，貼：</p>
 <div class="code"><div class="bar"><span>提示文字</span><button type="button" class="copy">Copy</button></div><pre><code>這是用我的 Template（C:\Users\JoeyWu\projects\Template）開的新專案。用 /project-setup 做 audit，然後幫我填：
-1. CLAUDE.md 每個 &lt;...&gt;（Now、Commands、Must never 各寫由什麼機制擋、Done means、How we work、Read before you start），用不到的行刪掉。
+1. AGENTS.md 每個 &lt;...&gt;（Now、Commands、Must never 各寫由什麼機制擋、Done means、How we work、Read before you start），以及 CLAUDE.md 的 &lt;Owner&gt;；用不到的行刪掉。
 2. package.json 的 &quot;name&quot;。
 3. scripts/risk-paths.json：把這個專案的 auth、付款、資料庫 migration、會寫到外部系統的資料夾放進 high / protected。
 4. docs/decisions.md 第一條：專案目的、技術選擇（為什麼用 Bun/TS）、我已經知道的 Must never。
 專案是：&lt;一段話說明要做什麼、給誰用、會碰哪些外部系統&gt;。
 回覆用繁體中文。改完跑 bun run check，給我看結果，再 commit（Conventional Commits，不要 git add .）。</code></pre></div>
-<p>注意：<code>/project-setup</code> skill 裡的路徑寫成 WSL 的 <code>/mnt/c/...</code>；在 Windows 上它會用 <code>C:\Users\JoeyWu\projects\Template</code>，告訴它一聲就好。</p>
 <h2 id="s5">5. 寫 spec（第一次寫計畫之前）</h2>
 <p><code>docs/spec.md</code>（第 2 步從 <code>templates\SPEC.md</code> 搬過來）是專案的合約：做什麼、不做什麼、每個資料型別代表什麼、每個公開操作和每個 web route 承諾什麼、哪些外部系統不可信。計畫（<code>/agent-skills:plan</code>）的每個任務都引用它的某一段，所以先寫它。在同一個 session 貼：</p>
 <div class="code"><div class="bar"><span>提示文字</span><button type="button" class="copy">Copy</button></div><pre><code>照 docs/spec.md 檔頭的寫法，用 spec-driven-development skill 和我一起填 docs/spec.md：Goals、Non-goals、Domain types（意思、規則、由什麼擋）、每個公開操作的 Requires/Effects、每個 web route（method、參數、status codes、GET 沒副作用、錯誤不帶 stack trace）、External boundaries（誰可信）、Commands。
@@ -115,7 +115,7 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <h2 id="s6">6. 第一個 commit</h2>
 <p>如果第 4、5 步 Claude 已經 commit 就跳過。自己做的話，檔案逐一加，不要 <code>git add .</code>：</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git status</code></pre></div>
-<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git add CLAUDE.md agent-workflow-playbook.md docs tasks templates package.json bun.lock bunfig.toml tsconfig.json scripts src .claude .github .devcontainer .gitignore .env.example stryker.config.json</code></pre></div>
+<div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git add AGENTS.md CLAUDE.md agent-workflow-playbook.md docs tasks templates package.json bun.lock bunfig.toml tsconfig.json playwright.config.ts scripts src e2e .claude .github .husky .devcontainer .gitignore .env.example stryker.config.json</code></pre></div>
 <p>加完再跑一次 <code>git status</code>，不應該還有 untracked 的檔案。</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git commit -m &quot;chore: start from Template&quot;</code></pre></div>
 <h2 id="s7">7. 放上 GitHub（新專案自己一個新 repo）</h2>
