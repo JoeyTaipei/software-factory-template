@@ -1,4 +1,5 @@
-// Weekly factory metrics from merged PRs: `bun scripts/metrics.ts [weeks]` (default 4).
+// Weekly factory metrics from merged PRs: `bun scripts/metrics.ts [weeks] [--agent=<login>[,<login>]]`
+// (default 4 weeks; --agent names the agent's own GitHub account, playbook section 4).
 // Needs `gh` signed in to this repo. One row per week (Monday start, UTC):
 //   merged      PRs merged that week
 //   median h    median hours from PR opened to merged (cycle time)
@@ -9,14 +10,16 @@
 // Watch the trend, not one week: touches/PR should fall and no-touch should rise
 // as checks replace corrections (agent-workflow-playbook.md, correction ladder).
 
-export type Commit = { messageHeadline: string; messageBody: string }
+type Login = { login?: string } | null
+export type Authored = { author?: Login }
+export type Commit = { messageHeadline: string; messageBody: string; authors?: Login[] }
 export type Pr = {
   number: number
   title: string
   createdAt: string
   mergedAt: string | null
-  comments: unknown[]
-  reviews: unknown[]
+  comments: Authored[]
+  reviews: Authored[]
   commits: Commit[]
 }
 export type Row = {
@@ -30,12 +33,18 @@ export type Row = {
 
 const CLAUDE_TRAILER = /co-authored-by:\s*claude/i
 
-/** Human touches on one PR: every comment, every review, and every commit without
- * the Claude co-author trailer. In this kit the agent never comments on or reviews
- * a PR (/verify-pr is read-only), so those all come from a person. */
-export function touches(pr: Pr): number {
-  const humanCommits = pr.commits.filter((c) => !CLAUDE_TRAILER.test(c.messageBody)).length
-  return pr.comments.length + pr.reviews.length + humanCommits
+/** Human touches on one PR: every comment, review and commit except those by an agent
+ * account login (`agents`, case-insensitive) and commits with the Claude co-author
+ * trailer. Without agent logins, comments and reviews all count: in this kit the agent
+ * never comments on or reviews a PR (/verify-pr is read-only). */
+export function touches(pr: Pr, agents: string[] = []): number {
+  const bots = new Set(agents.map((a) => a.toLowerCase()))
+  const isBot = (who: Login | undefined) => bots.has(who?.login?.toLowerCase() ?? "")
+  const humanCommits = pr.commits.filter(
+    (c) => !CLAUDE_TRAILER.test(c.messageBody) && !(c.authors ?? []).some(isBot),
+  ).length
+  const human = (items: Authored[]) => items.filter((i) => !isBot(i.author)).length
+  return human(pr.comments) + human(pr.reviews) + humanCommits
 }
 
 /** The Monday (UTC) that starts the week holding `iso`, as YYYY-MM-DD. */
@@ -54,14 +63,14 @@ export function median(values: number[]): number | null {
 }
 
 /** One row per week for the `weeks` weeks ending with the week of `now`, oldest first; empty weeks included. */
-export function summarize(prs: Pr[], weeks: number, now: Date = new Date()): Row[] {
+export function summarize(prs: Pr[], weeks: number, now: Date = new Date(), agents: string[] = []): Row[] {
   const starts: string[] = []
   for (let i = weeks - 1; i >= 0; i--)
     starts.push(weekStart(new Date(now.getTime() - i * 7 * 86_400_000).toISOString()))
   return starts.map((week) => {
     const merged = prs.filter((pr) => pr.mergedAt && weekStart(pr.mergedAt) === week)
     const hours = merged.map((pr) => (Date.parse(pr.mergedAt!) - Date.parse(pr.createdAt)) / 3_600_000)
-    const counts = merged.map(touches)
+    const counts = merged.map((pr) => touches(pr, agents))
     return {
       week,
       merged: merged.length,
@@ -86,9 +95,21 @@ export function table(rows: Row[]): string[] {
   ]
 }
 
+/** `[weeks] [--agent=<login>[,<login>]]`, in any order; throws a usage error on anything else. */
+export function parseArgs(argv: string[]): { weeks: number; agents: string[] } {
+  const usage = "usage: bun scripts/metrics.ts [weeks] [--agent=<login>[,<login>]]"
+  let weeks = 4
+  let agents: string[] = []
+  for (const arg of argv) {
+    if (arg.startsWith("--agent=")) agents = arg.slice(8).split(",").filter(Boolean)
+    else if (/^\d+$/.test(arg) && Number(arg) >= 1) weeks = Number(arg)
+    else throw new Error(usage)
+  }
+  return { weeks, agents }
+}
+
 if (import.meta.main) {
-  const weeks = Number(process.argv[2] ?? 4)
-  if (!Number.isInteger(weeks) || weeks < 1) throw new Error("usage: bun scripts/metrics.ts [weeks]")
+  const { weeks, agents } = parseArgs(process.argv.slice(2))
   const gh = (...args: string[]) => {
     const run = Bun.spawnSync(["gh", ...args])
     if (run.exitCode !== 0) {
@@ -116,5 +137,5 @@ if (import.meta.main) {
     ...pr,
     ...gh("pr", "view", String(pr.number), "--json", "comments,reviews,commits"),
   }))
-  console.log(table(summarize(prs, weeks)).join("\n"))
+  console.log(table(summarize(prs, weeks, new Date(), agents)).join("\n"))
 }
