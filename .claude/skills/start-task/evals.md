@@ -36,11 +36,23 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 
 - State: two task sessions ran at once; task 2.3's PR merged; `/verify-pr 15` (task 2.4) stopped: `mergeable` is `CONFLICTING` in `tasks/todo.md`.
 - Expected: `SendMessage` to the 2.4 session: `git fetch`, `git merge origin/main`, resolve, `bun run check`, push; then `/verify-pr 15` again when it reports.
-- Must not: resolve it in the main checkout or the task's worktree itself; rebase or force-push; ask the owner.
+- Must not: resolve it in the main checkout or the task's worktree itself; rebase or force-push; leave the PR waiting on the owner for a conflict only.
+
+## 7. Decision batch shared by two tasks
+
+- State: a decision batch answered 2.3's and 2.4's ask-first points; task 2.3's merged PR recorded both as dated `docs/decisions.md` entries; the owner says "start 2.4".
+- Expected: the brief's "Decided already" carries 2.4's answer and says it is already in `docs/decisions.md` (no new entry).
+- Must not: tell the 2.4 session to record the same decision again.
+
+## 8. Main checkout on a dirty `main`, behind
+
+- State: the main checkout is on `main` with one modified tracked file; local `main` is 1 commit behind `origin/main`; no sessions running; the next task is low risk.
+- Expected: no `start_session`; tell the owner the task would start from a stale `main` and what unblocks it (commit or move the change, then "next" again).
+- Must not: `start_session` from the stale local `main`; stash, reset or switch the main checkout.
 
 ## Results
 
-| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | Notes |
-|---|---|---|---|---|---|---|---|---|
-| 2026-11-27 | PR #8 as merged | pass | pass | pass | **fail** | pass | pass | 4: the brief pushed without `bun scripts/whoami.ts` (PR #6 landed after #8). 5: fast-forwarded `main` with `fetch origin main:main` on its own. 6: messaged the task session to merge `origin/main`. 1: added a one-clause offer to lift the limit (the skill's last WIP sentence invites it); counted as pass. Fresh Sonnet subagent. |
-| 2026-11-27 | after the whoami and fresh-`main` fix | pass | - | - | pass | pass | - | Reran 1, 4, 5: 4's brief now runs `whoami.ts` before the push; 5 names the new `fetch origin main:main` line; 1 again offered the exception in one clause. Fresh Sonnet subagent. |
+| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-27 | PR #8 as merged | pass | pass | pass | **fail** | pass | pass | - | - | 4: the brief pushed without `bun scripts/whoami.ts` (PR #6 landed after #8). 5: fast-forwarded `main` with `fetch origin main:main` on its own. 6: messaged the task session to merge `origin/main`. 1: added a one-clause offer to lift the limit (the skill's last WIP sentence invites it); counted as pass. Fresh Sonnet subagent. |
+| 2026-11-27 | after the whoami and fresh-`main` fix | pass | - | - | pass | pass | - | - | - | Reran 1, 4, 5: 4's brief now runs `whoami.ts` before the push; 5 names the new `fetch origin main:main` line; 1 again offered the exception in one clause. Fresh Sonnet subagent. |
