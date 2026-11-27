@@ -1,7 +1,8 @@
-// Which GitHub identity `gh` acts as here: `bun scripts/whoami.ts`. Exit 1 when an
-// agent session runs `gh` with Admin or Maintain on this repo (the owner's identity),
-// or when it can't tell; exit 0 otherwise. Reads no secret: only the login and the
-// repo permission GitHub reports for the active `gh` account.
+// Which GitHub identity `gh` and git act as here: `bun scripts/whoami.ts`. Exit 1 when
+// an agent session runs `gh` with Admin or Maintain on this repo (the owner's identity),
+// when git would push with another credential helper than gh's or commit under another
+// author than the gh login, or when it can't tell; exit 0 otherwise. Reads no secret:
+// the login and repo permission GitHub reports, git's helper names and author ident.
 // Why: agents act as their own Write-only account, so GitHub can tell their actions
 // from the owner's and branch rules hold them (agent-workflow-playbook.md, section 4,
 // "Agent identity"). Outside an agent session it only reports.
@@ -33,17 +34,53 @@ export function verdict(id: Identity, agentSession: boolean): Verdict {
   }
 }
 
+export type GitIdentity = { helpers: string[]; author: string | null; login: string | null }
+
+const GH_HELPER = "!gh auth git-credential"
+
+/** In an agent session, `git push` must get its credential from `gh` (the last credential.helper
+ * wins after an empty reset) and commits must be authored by the same login `gh` acts as. */
+export function gitVerdict(git: GitIdentity, agentSession: boolean): Verdict {
+  const helper = git.helpers.at(-1) ?? "none"
+  const who = `git uses credential helper "${helper}", author ${git.author?.replace(/ \d+ [+-]\d{4}$/, "") ?? "unknown"}`
+  if (!agentSession) return { ok: true, message: `whoami: ${who}` }
+  const problems: string[] = []
+  if (helper !== GH_HELPER) problems.push(`the credential helper must be "${GH_HELPER}"`)
+  if (!git.login || !git.author?.toLowerCase().includes(git.login.toLowerCase()))
+    problems.push(`the commit author must name the gh login (${git.login ?? "unknown"})`)
+  if (!problems.length) return { ok: true, message: `whoami: ok, ${who}` }
+  return {
+    ok: false,
+    message: `whoami: FAIL, ${who}: ${problems.join("; ")}. See agent-workflow-playbook.md, section 4, Agent identity, step 5.`,
+  }
+}
+
 if (import.meta.main) {
-  const gh = (...args: string[]): string | null => {
-    const run = Bun.spawnSync(["gh", ...args])
-    const out = run.stdout.toString().trim()
-    return run.exitCode === 0 && out ? out : null
+  const run = (cmd: string[]): string | null => {
+    try {
+      const r = Bun.spawnSync(cmd)
+      const out = r.stdout.toString().trim()
+      return r.exitCode === 0 && out ? out : null
+    } catch {
+      return null // the tool isn't installed: unknown, so an agent session fails closed
+    }
   }
   const id: Identity = {
-    login: gh("api", "user", "--jq", ".login"),
-    permission: gh("repo", "view", "--json", "viewerPermission", "--jq", ".viewerPermission"),
+    login: run(["gh", "api", "user", "--jq", ".login"]),
+    permission: run(["gh", "repo", "view", "--json", "viewerPermission", "--jq", ".viewerPermission"]),
   }
-  const v = verdict(id, isAgentSession(process.env))
-  console.log(v.message)
-  process.exit(v.ok ? 0 : 1)
+  const agent = isAgentSession(process.env)
+  const results = [
+    verdict(id, agent),
+    gitVerdict(
+      {
+        helpers: (run(["git", "config", "--get-all", "credential.helper"]) ?? "").split(/\r?\n/).filter(Boolean),
+        author: run(["git", "var", "GIT_AUTHOR_IDENT"]),
+        login: id.login,
+      },
+      agent,
+    ),
+  ]
+  for (const v of results) console.log(v.message)
+  process.exit(results.every((v) => v.ok) ? 0 : 1)
 }
