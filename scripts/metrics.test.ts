@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { median, summarize, table, touches, weekStart, type Pr } from "./metrics"
+import { median, parseArgs, summarize, table, touches, weekStart, type Pr } from "./metrics"
 
 const agent = { messageHeadline: "feat: x", messageBody: "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" }
 const human = { messageHeadline: "fix: typo", messageBody: "" }
@@ -66,4 +66,38 @@ test("table prints dashes for empty weeks", () => {
     { week: "2026-11-09", merged: 0, medianHours: null, touchesPerPr: null, noTouch: null, fixPrs: 0 },
   ])
   expect(lines[2]).toBe("| 2026-11-09 | 0 | - | - | - | 0 |")
+})
+
+test("touches skips comments, reviews and commits by an agent account login", () => {
+  const byBot = { author: { login: "acme-bot" } }
+  const byOwner = { author: { login: "owner" } }
+  const botCommit = { messageHeadline: "feat: y", messageBody: "", authors: [{ login: "acme-bot" }] }
+  const ownerCommit = { messageHeadline: "fix: z", messageBody: "", authors: [{ login: "owner" }] }
+  const p = pr({ comments: [byBot, byOwner], reviews: [byBot, byOwner], commits: [botCommit, ownerCommit, agent] })
+  expect(touches(p, ["acme-bot"])).toBe(3)
+  expect(touches(p)).toBe(6) // without the agent login, only the trailer marks agent work
+})
+
+test("touches matches the agent login case-insensitively and ignores missing authors", () => {
+  const p = pr({ comments: [{ author: { login: "Acme-Bot" } }, { author: null }, {}], commits: [] })
+  expect(touches(p, ["acme-bot"])).toBe(2)
+})
+
+test("summarize passes the agent logins to touches", () => {
+  const now = new Date("2026-11-20T12:00:00Z")
+  const rows = summarize([pr({ reviews: [{ author: { login: "acme-bot" } }] })], 1, now, ["acme-bot"])
+  expect(rows[0]).toMatchObject({ merged: 1, touchesPerPr: 0, noTouch: 1 })
+})
+
+test.each([
+  [["4"], { weeks: 4, agents: [] }],
+  [[], { weeks: 4, agents: [] }],
+  [["2", "--agent=acme-bot,other-bot"], { weeks: 2, agents: ["acme-bot", "other-bot"] }],
+  [["--agent=acme-bot"], { weeks: 4, agents: ["acme-bot"] }],
+])("parseArgs(%p)", (argv, expected) => {
+  expect(parseArgs(argv)).toEqual(expected)
+})
+
+test.each([[["0"]], [["x"]], [["2", "--bogus"]]])("parseArgs(%p) throws usage", (argv) => {
+  expect(() => parseArgs(argv)).toThrow("usage")
 })
