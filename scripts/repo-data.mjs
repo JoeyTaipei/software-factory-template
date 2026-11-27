@@ -16,7 +16,13 @@ const BANNED_NAMES = [
 const ALLOWED_NAMES = new Set([".env.example"])
 
 /** @param {string} glob */
-const nameMatcher = (glob) => new RegExp(`^${glob.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`)
+const nameMatcher = (glob) =>
+  new RegExp(
+    `^${glob
+      .split("*")
+      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+      .join(".*")}$`,
+  )
 
 /** Why a tracked path breaks the repo-data rule, or null if it's allowed. @param {string} file @returns {string | null} */
 export function classify(file) {

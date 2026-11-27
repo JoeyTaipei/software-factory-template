@@ -22,7 +22,7 @@ All in the Template repo (https://github.com/JoeyTaipei/software-factory-templat
 |---|---|
 | `.devcontainer/Dockerfile` | Pinned toolchain: `oven/bun:1.3.14`, git, lcov, Playwright Chromium in `/ms-playwright`, Qlty |
 | `.devcontainer/devcontainer.json` | Builds the Dockerfile, runs `bun install --frozen-lockfile` after create, forwards port 3000 |
-| `package.json` | `packageManager: bun@1.3.14`, scripts `dev build start lint format typecheck test test:e2e check check:versions prepare` (`lint` is `oxlint --type-aware`; `test` runs `bun test ./src ./scripts ./.claude/hooks`), exact devDependency versions (`oxlint-tsgolint` runs the type-aware rules) |
+| `package.json` | `packageManager: bun@1.3.14`, scripts `dev build start lint format typecheck test test:e2e check check:versions prepare` (`lint` is `oxlint --type-aware` then `prettier --check` on `src scripts e2e playwright.config.ts`; `test` runs `bun test ./src ./scripts ./.claude/hooks`), exact devDependency versions (`oxlint-tsgolint` runs the type-aware rules) |
 | `.oxlintrc.json` | Lint rules beyond oxlint's defaults: no floating or misused promises, exhaustive switches, no `any`; exceptions carry a reason and an expiry. Why each rule: `.claude/skills/typescript-best-practices/SKILL.md` |
 | `bunfig.toml` | `[install] exact = true`, `minimumReleaseAge = 259200`; `[test] root = "./src"` (bare `bun test` sees only `src/`; use `bun run test`) |
 | `tsconfig.json` | `strict`, `noEmit`, `moduleDetection: force`, includes `src`, `scripts`, `.claude/hooks`, `e2e` and `playwright.config.ts` |
@@ -30,7 +30,7 @@ All in the Template repo (https://github.com/JoeyTaipei/software-factory-templat
 | `.husky/pre-commit`, `scripts/repo-data.mjs` | Pre-commit repo-data rule run with node (~0.2 s); `bun run check` uses the same rule |
 | `.github/workflows/protected-paths.yml`, `scripts/protected-paths.ts` | Required check: fails when a PR changes a `risk-paths.json` protected path, so only the owner merges it; runs main's copy (`pull_request_target`) |
 | `scripts/check-versions.ts` | Fails if Bun or Playwright versions differ between `package.json` and the Dockerfile |
-| `.github/workflows/ci.yml` | check:versions, frozen install, `bun run check`, `bun run test:e2e`, gitleaks; checkout with `persist-credentials: false` |
+| `.github/workflows/ci.yml` | check:versions, frozen install, `bun audit --audit-level=high`, `bun run check`, `bun run test:e2e`, gitleaks; checkout with `persist-credentials: false` |
 | `scripts/check.ts` | `bun run check` (= CI): versions, repo data (no `.env`, `logs/`, `private/`, `secrets/`, `*.har`), lint, typecheck, test, build; `--quick <test paths>` |
 | `scripts/risk.ts`, `scripts/risk-paths.json` | PR risk from changed files; the path table (high, medium, protected) is per-project config |
 | `scripts/metrics.ts` | Weekly factory metrics from merged PRs (cycle time, human touches per PR); needs `gh` |

@@ -25,7 +25,9 @@ export function classify(file: string, rules: RiskTable = table): { level: Level
 
 /** The PR's level: its highest file's; no files is low. */
 export function assess(files: string[], rules: RiskTable = table): Level {
-  return files.map((f) => classify(f, rules).level).reduce((a, b) => (LEVELS.indexOf(b) > LEVELS.indexOf(a) ? b : a), "low")
+  return files
+    .map((f) => classify(f, rules).level)
+    .reduce((a, b) => (LEVELS.indexOf(b) > LEVELS.indexOf(a) ? b : a), "low")
 }
 
 export function protectedFiles(files: string[], rules: RiskTable = table): string[] {
@@ -46,10 +48,15 @@ export function report(numstat: string, rules: RiskTable = table): string[] {
   const level = assess(files, rules)
   const top = files.filter((f) => classify(f, rules).level === level)
   const out = [`risk: ${level}`]
-  out.push(top[0] ? `why: ${top[0]} (${classify(top[0], rules).why})${top.length > 1 ? ` (+${top.length - 1} more)` : ""}` : "why: no changes against origin/main")
+  out.push(
+    top[0]
+      ? `why: ${top[0]} (${classify(top[0], rules).why})${top.length > 1 ? ` (+${top.length - 1} more)` : ""}`
+      : "why: no changes against origin/main",
+  )
   const owner = protectedFiles(files, rules)
   out.push(owner.length ? `protected: ${owner.join(", ")} (the owner merges this PR)` : "protected: none")
-  if (lines > rules.largePr) out.push(`warning: ${lines} lines changed (over ${rules.largePr}); consider splitting the PR`)
+  if (lines > rules.largePr)
+    out.push(`warning: ${lines} lines changed (over ${rules.largePr}); consider splitting the PR`)
   return out
 }
 
