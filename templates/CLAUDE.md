@@ -28,7 +28,7 @@ Copy to the new repo's root as CLAUDE.md, fill every <...>, delete lines that do
 <!-- Safety floor. Each rule says what enforces it; text covers only what the controls can't see. Loosening one needs a docs/decisions.md entry. -->
 ## Must never
 
-1. Push to `main`, force-push, or merge any way except `/verify-pr` (enforced: `.claude/settings.json` deny, `.claude/hooks/guard-bash.mjs` pinned merge, branch protection). PRs touching `.claude/hooks/`, `.claude/settings*.json`, `.claude/skills/verify-pr/` or `.github/workflows/` are <owner>'s to merge (`scripts/risk-paths.json` → protected).
+1. Push to `main`, force-push, or merge any way except `/verify-pr` (enforced: `.claude/settings.json` deny, `.claude/hooks/guard-bash.mjs` pinned merge, branch protection). PRs touching a protected path (the agent's controls and the check's own rules: `scripts/risk-paths.json` → protected) are <owner>'s to merge (enforced: the required `protected-paths` check fails, so GitHub refuses the pinned merge).
 2. Put a secret anywhere: code, config, docs, logs, chat (enforced: `Read(./.env*)` deny, the env-dump block in `guard-bash.mjs`, gitleaks in CI). Secrets come from env vars; `.env.example` holds names only.
 3. Commit `.env*`, `private/`, `logs/`, `*.har` or real client data (enforced: `bun run check` repo-data step, `protect-paths.mjs`).
 4. Edit `.claude/` except `.claude/skills/` (not `skills/verify-pr/`) (enforced: `protect-paths.mjs`). <Owner> changes hooks and settings by hand.

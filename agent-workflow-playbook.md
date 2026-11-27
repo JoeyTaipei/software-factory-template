@@ -121,7 +121,7 @@
    - 除非修正很大，不做第二輪 review。被要求找 bug 的 reviewer 一定找得到東西，多輪只會增加雜訊。
    - 每個 must-fix 也問：它能不能變成一個檢查，而不只是一次修正（第 3 節糾正階梯）？可以的話，session 在回報裡列為後續任務。
    - Second-model review 在乾淨、短的 context 裡跑（advisor 的 sub-agent），不繼承寫程式那個 session 的長 context 和盲點。
-7. **PR，然後 `/verify-pr <n>`**（在 advisor 對話裡）：檢查 commits、測試只在 `test:` commit、protected 檔案、repo 衛生、範圍、風險、head commit 上的 CI。全部通過、沒有 Important、CI 綠燈時，advisor 用 `gh pr merge <n> --merge --match-head-commit <sha>` merge（merge commit，釘住檢查過的那個 commit），並用一行告訴你。有 Important、CI 紅燈，或 PR 碰到 protected 檔案（`risk.ts` 的 `protected:` 不是 none）：advisor 停下來問你。
+7. **PR，然後 `/verify-pr <n>`**（在 advisor 對話裡）：檢查 commits、測試只在 `test:` commit、protected 檔案、repo 衛生、範圍、風險、head commit 上的 CI。全部通過、沒有 Important、CI 綠燈時，advisor 用 `gh pr merge <n> --merge --match-head-commit <sha>` merge（merge commit，釘住檢查過的那個 commit），並用一行告訴你。有 Important、CI 紅燈，或 PR 碰到 protected 檔案（`risk.ts` 的 `protected:` 不是 none）：advisor 停下來問你。最後這一條不只靠 advisor 自律：required check `protected-paths`（`.github/workflows/protected-paths.yml`，用 `main` 上的清單和腳本）會失敗，GitHub 拒絕 merge，只有 owner 能在網頁上 bypass。
 8. **回報給 owner**：用 owner 的語言（程式碼和 repo 文字維持英文），開頭一行說這個 session 在做什麼，用白話（不用程式深處的縮寫），**一次問一題**，最後寫下一步。你問「現在進度？」時，advisor 列出進行中的 sessions、等 merge 的 PRs 和等你決定的事。
 9. **重要的規則要被強制，而不只是寫下來**：context 越長，agent 越會偏離 `CLAUDE.md`。同一個錯犯兩次，就照糾正階梯處理；涉及安全的，加 hook、check 或 `/verify-pr` 步驟（由 owner 改 `.claude/`）。
 

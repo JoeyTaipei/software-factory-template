@@ -122,11 +122,11 @@ Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</cod
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>gh repo create my-new-app --private --source . --push</code></pre></div>
 <p>然後在 GitHub 網頁上（Claude 做不到）：</p>
 <ol>
-<li>Settings → Branches → 保護 <code>main</code>：要求 PR、要求 <code>check</code> 這個 status 通過、禁止 force push。</li>
+<li>Settings → Branches → 保護 <code>main</code>：要求 PR、要求 <code>check</code> 和 <code>protected-paths</code> 兩個 status 通過、禁止 force push。<strong>不要</strong>勾「Do not allow bypassing the above settings」：改到 protected 檔案的 PR 會讓 <code>protected-paths</code> 失敗，GitHub 因此拒絕 <code>/verify-pr</code> 的 merge，只有你能在網頁上勾 bypass 自己 merge（agent 的 <code>--admin</code> 被 <code>guard-bash</code> 擋下）。<code>protected-paths</code> 用 <code>pull_request_target</code>，要等它在 <code>main</code> 上之後才會出現在 required checks 的選單裡：先 push <code>main</code>，開一個測試 PR，再回來勾選。</li>
 <li>Actions 分頁確認 workflows 有啟用；跑一次 <code>setup-labels</code> workflow 建好 labels。</li>
 <li>需要 secret 的話放在 Settings → Secrets，絕不寫進檔案。</li>
 </ol>
-<p>之後每個改動都走 PR：<code>/verify-pr &lt;n&gt;</code> 驗證後用鎖定 commit 的 merge；改到 hooks、<code>.claude/settings.json</code>、<code>.github/workflows/</code> 的 PR 由你自己 merge。</p>
+<p>之後每個改動都走 PR：<code>/verify-pr &lt;n&gt;</code> 驗證後用鎖定 commit 的 merge；改到 protected 檔案（hooks、<code>.claude/settings.json</code>、<code>.github/</code>、<code>scripts/check.ts</code> 等 check 自己的規則，清單在 <code>scripts/risk-paths.json</code>）的 PR 由你自己 merge，<code>protected-paths</code> check 會強制這一點。</p>
 <h2 id="s8">8. Python 專案的差別</h2>
 <p>Template 的工具鏈是 Bun/TS。Python 專案：</p>
 <ul>
