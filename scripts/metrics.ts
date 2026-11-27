@@ -19,7 +19,14 @@ export type Pr = {
   reviews: unknown[]
   commits: Commit[]
 }
-export type Row = { week: string; merged: number; medianHours: number | null; touchesPerPr: number | null; noTouch: number | null; fixPrs: number }
+export type Row = {
+  week: string
+  merged: number
+  medianHours: number | null
+  touchesPerPr: number | null
+  noTouch: number | null
+  fixPrs: number
+}
 
 const CLAUDE_TRAILER = /co-authored-by:\s*claude/i
 
@@ -49,7 +56,8 @@ export function median(values: number[]): number | null {
 /** One row per week for the `weeks` weeks ending with the week of `now`, oldest first; empty weeks included. */
 export function summarize(prs: Pr[], weeks: number, now: Date = new Date()): Row[] {
   const starts: string[] = []
-  for (let i = weeks - 1; i >= 0; i--) starts.push(weekStart(new Date(now.getTime() - i * 7 * 86_400_000).toISOString()))
+  for (let i = weeks - 1; i >= 0; i--)
+    starts.push(weekStart(new Date(now.getTime() - i * 7 * 86_400_000).toISOString()))
   return starts.map((week) => {
     const merged = prs.filter((pr) => pr.mergedAt && weekStart(pr.mergedAt) === week)
     const hours = merged.map((pr) => (Date.parse(pr.mergedAt!) - Date.parse(pr.createdAt)) / 3_600_000)
@@ -92,7 +100,21 @@ if (import.meta.main) {
   // Two steps: asking `pr list` for commits too exceeds GitHub's GraphQL node limit
   // at a few dozen PRs, so list the merged PRs first, then fetch details per PR.
   const since = summarize([], weeks)[0]!.week
-  const listed: Pr[] = gh("pr", "list", "--state", "merged", "--limit", "500", "--search", `merged:>=${since}`, "--json", "number,title,createdAt,mergedAt")
-  const prs = listed.map((pr) => ({ ...pr, ...gh("pr", "view", String(pr.number), "--json", "comments,reviews,commits") }))
+  const listed: Pr[] = gh(
+    "pr",
+    "list",
+    "--state",
+    "merged",
+    "--limit",
+    "500",
+    "--search",
+    `merged:>=${since}`,
+    "--json",
+    "number,title,createdAt,mergedAt",
+  )
+  const prs = listed.map((pr) => ({
+    ...pr,
+    ...gh("pr", "view", String(pr.number), "--json", "comments,reviews,commits"),
+  }))
   console.log(table(summarize(prs, weeks)).join("\n"))
 }

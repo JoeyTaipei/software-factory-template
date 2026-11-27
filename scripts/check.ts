@@ -16,8 +16,10 @@ type Step = { name: string; run: () => boolean }
 
 const repoData = () => repoDataMain() === 0
 
-const bun = (...args: string[]): Step["run"] => () =>
-  Bun.spawnSync([process.execPath, ...args], { stdout: "inherit", stderr: "inherit" }).exitCode === 0
+const bun =
+  (...args: string[]): Step["run"] =>
+  () =>
+    Bun.spawnSync([process.execPath, ...args], { stdout: "inherit", stderr: "inherit" }).exitCode === 0
 
 export function steps(argv: string[]): Step[] {
   const fast: Step[] = [
