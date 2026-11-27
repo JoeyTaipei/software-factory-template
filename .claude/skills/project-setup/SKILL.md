@@ -35,6 +35,7 @@ All in the Template repo (https://github.com/JoeyTaipei/software-factory-templat
 | `scripts/risk.ts`, `scripts/risk-paths.json` | PR risk from changed files; the path table (high, medium, protected) is per-project config |
 | `scripts/metrics.ts` | Weekly factory metrics from merged PRs (cycle time, human touches per PR; `--agent=<login>` skips the agent account); needs `gh` |
 | `scripts/whoami.ts` | Fails when an agent session's `gh` has Admin or Maintain on the repo (agents act as their own Write account: playbook section 4, Agent identity) |
+| `scripts/review-digest.ts` | Review findings of merged PRs grouped by area and repeated wording, with candidates for a check (seen in 2+ PRs) and friction-log Proposed rows; needs `gh` |
 | `templates/AGENTS.md`, `templates/CLAUDE.md`, `docs/decisions.md` | Shared agent rules (AGENTS.md) and the Claude Code file that imports them, to copy and fill; the decision log stub |
 | `.claude/settings.json`, `.claude/hooks/` | allow/ask/deny (dangerous commands in deny), `guard-bash.mjs` and `protect-paths.mjs` hooks (node first, else bun; fail closed) |
 | `.claude/skills/verify-pr`, `quick-check`, `.claude/agents/pr-reviewer.md` | Verify and merge a PR; fast inner-loop check; second-model review for high risk |
