@@ -367,3 +367,10 @@ test("digest warns when the PR list hit the fetch limit", () => {
   const md = digest({ prs: [], weeks: 4, since: "2026-10-30", until: "2026-11-27", friction: null, truncated: true })
   expect(md).toContain("Only the first 500 merged PRs were read")
 })
+
+test.each([
+  ["`.env` and `.gitignore` are dotfiles", [".env", ".gitignore"]],
+  ["a bare extension `.ts` or `.json` is not a file", []],
+])("filesIn(%p) dotfiles", (text, files) => {
+  expect(filesIn(text)).toEqual(files)
+})
