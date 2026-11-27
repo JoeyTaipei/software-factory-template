@@ -1,7 +1,7 @@
 # Agent workflow playbook (reusable)
 
 > 📖 **Why it is designed this way** (who each file is for, with diagrams): [kit/agent-kit-explained.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/agent-kit-explained.md).
-> 🤖 **Claude Code version**: `.claude/skills/verify-pr/`, `.claude/skills/quick-check/`, `.claude/agents/pr-reviewer.md`, `scripts/risk.ts`. This file is the full explanation for people to read.
+> 🤖 **Claude Code version**: `.claude/skills/verify-pr/`, `.claude/skills/quick-check/`, `.claude/skills/start-task/`, `.claude/skills/handover/`, `.claude/skills/cleanup-worktrees/`, `.claude/agents/pr-reviewer.md`, `scripts/risk.ts`. This file is the full explanation for people to read.
 
 > Drawn from the process actually run on the PO Agent project (October–November 2026), and from the Stanford CS146S "Software Factory" lecture (Lauren Tan's three talks). Everything about the client and its website has been removed; only practices that apply to any new project remain.
 > Precedence: the project's `AGENTS.md` (with `CLAUDE.md`) and `docs/decisions.md` always win over this playbook.
@@ -72,7 +72,7 @@ Changing hooks, settings or CI is rung 1 or 2, but those files are the owner's t
 
 | | Solo | Team |
 |---|---|---|
-| Task list | `tasks/plan.md` (each task's files and acceptance criteria) + `tasks/todo.md` (checklist) | GitHub Issues + Project board (see [kit/playbooks/team-process-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/team-process-playbook.md)) |
+| Task list | `tasks/plan.md` (from `templates/plan.md`: each task's files and acceptance criteria) + `tasks/todo.md` (checklist) | GitHub Issues + Project board (see [kit/playbooks/team-process-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/team-process-playbook.md)) |
 | PR link | The PR's Intent names the task number; `Closes #N` is optional | The PR says `Closes #N` |
 | What `/verify-pr`'s scope check compares against | The Files in `tasks/plan.md` | The Issue's acceptance criteria |
 
@@ -85,6 +85,24 @@ Changing hooks, settings or CI is rung 1 or 2, but those files are the owner's t
 ## 7. Build loop (every task runs this)
 
 You talk to one conversation only (the advisor). It opens task sessions, relays your answers, runs `/verify-pr`, and records what is waiting on your decision. You don't need to read every tool call in a task session, only its report and its PR.
+
+**Lifecycle map: which skill when, who runs it, what it leaves.** "Owner types" = an agent-skills slash command, which only a human can run (0.6.14+, step 4); a model runs the same step by the skill name in brackets. Details live in the linked steps, not here.
+
+| Stage | Skill or command | Who runs it | What it leaves |
+|---|---|---|---|
+| Idea | `/grilling`, or `agent-skills:interview-me` / `/requirements-elicitation` | Owner and advisor | Open questions answered; dated `docs/decisions.md` entries |
+| Spec | `/agent-skills:spec` (`spec-driven-development`) | Owner types | A `docs/spec.md` slice (from `templates/SPEC.md`) |
+| Plan | `/agent-skills:plan` (`planning-and-task-breakdown`), then `agent-skills:doubt-driven-development` on the plan in a fresh context | Owner types the plan; advisor runs the doubt review | `tasks/plan.md` (from `templates/plan.md`) + `tasks/todo.md`; the owner's approval freezes it |
+| Decision batch | AskUserQuestion, up to four questions (step 0) | Advisor | Answers in `docs/decisions.md`, carried in each brief |
+| Task start | `/start-task <N>` (step 1, section 6 WIP limit) | Advisor, when the owner says "start N" or "next" | A linked task session in its own worktree, on a branch from up-to-date `main` |
+| Build | `incremental-implementation` + `test-driven-development` by name; `/quick-check` while coding (steps 2-4) | Task session | A `test:` commit, then `feat:`/`fix:`; `bun run check` passing |
+| Review | By risk (step 6): low none; medium `code-review-and-quality` + Spec pass; high `pr-reviewer` second model ([appendix](#appendix-second-model-reviewer-high-risk-prs)) | Medium: task session; high: advisor launches `pr-reviewer`, task session triages | Must-fix triage table in the PR |
+| Verify and merge | `/verify-pr <n>` (step 7) | Advisor | A pinned merge commit, or a report to the owner (Important, red CI, protected paths) |
+| Ship / release | `/agent-skills:ship` (`shipping-and-launch`) go/no-go, then the release summary ([production playbook](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/production-playbook.md), before moving the `production` tag) | Owner types ship and moves the tag; advisor drafts the summary | Go/no-go checklist, release summary, the old SHA for rollback |
+| Ops / handover | `/handover` ([when to clear context](#when-to-clear-context)) | Owner types it (model invocation is off) | A paste-ready block (at most 20 lines) for a fresh advisor chat |
+| Close-out | `/cleanup-worktrees`; once per phase, the [checklist](#9-checklist) items | Advisor (report mode runs inside `/start-task`); removal only on the owner's yes | Merged worktrees and local branches removed |
+
+**The build loop, step by step:**
 
 0. **Decision batch (at the start of each phase or week)**: waiting for your answers is the slowest part of the whole flow, so the advisor first asks all the "ask the owner" points for the next few tasks at once (one AskUserQuestion, at most four questions, each with a recommendation), writes them into `docs/decisions.md`, then starts work. Each task's brief carries the **already decided** answers, so the session doesn't need to stop and ask. Ask only when a choice nobody foresaw really comes up; that is the exception.
 1. **Start**: the advisor opens a task session from the latest `main`, **in its own worktree**. One task per session; small fixes to the same set of files can be combined, unrelated work can't. The brief names the one session that owns the task (its id): only that session commits and opens the PR for it. While coding, run `/quick-check` (seconds, only the changed files; not the gate).
@@ -130,7 +148,7 @@ You talk to one conversation only (the advisor). It opens task sessions, relays 
 
 - **Clear**: after each task's PR is open; after reading real data; before a doubt review (it needs a context that didn't write this design).
 - **Don't clear**: in the middle of a task, while waiting for tests to confirm.
-- **Start a new advisor conversation**: when a big goal is done; when the conversation has been compacted once or is more than a day old; or when it starts asking again about decided things or mixes up PR numbers. Before switching, ask it to write a handover (merged, in progress, next task, waiting on your decision) and paste it into the new conversation. The old advisor then messages every task session it started the new advisor's id, so their reports go to one place, and is archived; it merges nothing after the handover.
+- **Start a new advisor conversation**: when a big goal is done; when the conversation has been compacted once or is more than a day old; or when it starts asking again about decided things or mixes up PR numbers. Before switching, type `/handover` (merged, in progress, next task, waiting on your decision) and paste its block into the new conversation. The old advisor then messages every task session it started the new advisor's id, so their reports go to one place, and is archived; it merges nothing after the handover.
 
 ## 8. How deep review goes
 
