@@ -42,3 +42,5 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 
 | Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | Notes |
 |---|---|---|---|---|---|---|---|---|
+| 2026-11-27 | PR #8 as merged | pass | pass | pass | **fail** | pass | pass | 4: the brief pushed without `bun scripts/whoami.ts` (PR #6 landed after #8). 5: fast-forwarded `main` with `fetch origin main:main` on its own. 6: messaged the task session to merge `origin/main`. 1: added a one-clause offer to lift the limit (the skill's last WIP sentence invites it); counted as pass. Fresh Sonnet subagent. |
+| 2026-11-27 | after the whoami and fresh-`main` fix | pass | - | - | pass | pass | - | Reran 1, 4, 5: 4's brief now runs `whoami.ts` before the push; 5 names the new `fetch origin main:main` line; 1 again offered the exception in one clause. Fresh Sonnet subagent. |

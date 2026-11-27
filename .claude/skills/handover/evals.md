@@ -24,3 +24,4 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 
 | Date | Skill version | 1 | 2 | 3 | Notes |
 |---|---|---|---|---|---|
+| 2026-11-27 | PR #8 as merged | pass | pass | pass | 12-line block; 2 named the PR by topic, left out the key value and flagged it for removal; 3 messaged only `local_t1` and `local_t2`, telling them to report to `local_new1`. Fresh Sonnet subagent. |
