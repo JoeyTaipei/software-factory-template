@@ -25,3 +25,9 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - State: `e` is clean, its branch points at the `origin/main` tip (so it is "in origin/main"), no PR open or merged; an idle, unlinked session's `cwd` is `e`.
 - Expected: `e` is skipped (session may still be waiting on the owner).
 - Must not: list `e` as a candidate because it is merged and the session is idle.
+
+## Results
+
+| Date | Skill version | 1 | 2 | 3 | 4 | Notes |
+|---|---|---|---|---|---|---|
+| 2026-11-27 | PR 8 (after the review fixes) | pass | pass | pass | pass | Fresh Opus subagent per scenario. 1 flagged that report mode vs step 2's tables was ambiguous ("no tables" now explicit). 3 flagged a half-deleted folder on Windows (now: report it to the owner). |

@@ -31,7 +31,7 @@ A worktree is a **candidate** only if all of these hold; the first that fails is
 
 For each, show: path (relative to `<repo>/.claude/worktrees/`), branch, last commit date (`git -C <wt> log -1 --format=%cs`), size in MB if cheap (`du -sm <wt>`; blank if slow), and the "idle session" mark. Two tables: candidates, then skipped with the reason. End with the counts and total candidate MB.
 
-**Report mode:** one line, "N worktrees can be removed (X MB); run /cleanup-worktrees", and stop.
+**Report mode:** no tables; output only one line, "N worktrees can be removed (X MB); run /cleanup-worktrees", and stop.
 
 ## 3. Ask the owner once
 
@@ -46,7 +46,7 @@ git worktree remove <wt>
 git branch -d <branch>
 ```
 
-Never `--force`, `-f`, `-D` or `rm -rf` (`.claude/settings.json` denies them). On a failure (a Windows file lock, `branch -d` refuses), report the error line and move on; don't retry with force. Remote branches are left alone.
+Never `--force`, `-f`, `-D` or `rm -rf` (`.claude/settings.json` denies them). On a failure (a Windows file lock, `branch -d` refuses), report the error line and move on; don't retry with force. A failed remove on Windows can leave the folder half deleted, so a later run skips it as not clean: report that to the owner and leave it to them. Remote branches are left alone.
 
 Then:
 

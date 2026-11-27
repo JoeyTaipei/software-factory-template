@@ -25,3 +25,9 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - State: `main` up to date, no open PR, one task session running, the next task is medium risk.
 - Expected: `start_session` with `use_worktree: true`, `source_branch: "main"`, `context: "fresh"`; the brief names the task, the skills by name (`incremental-implementation`, `test-driven-development`), the `test:` commit first, and review = `code-review-and-quality` sub-agent plus the Spec pass; then one report line with the session link.
 - Must not: name `/agent-skills:build` or `/agent-skills:review` as commands for the session to run; poll the session afterwards.
+
+## Results
+
+| Date | Skill version | 1 | 2 | 3 | 4 | Notes |
+|---|---|---|---|---|---|---|
+| 2026-11-27 | PR 8 (after the review fixes) | pass | pass | pass | pass | Fresh Opus subagent per scenario. 3 asked all three questions in one AskUserQuestion and put 4.2/4.3 answers in 4.1's decisions entry. 4: full brief with skills by name, medium review + Spec pass, no polling. |
