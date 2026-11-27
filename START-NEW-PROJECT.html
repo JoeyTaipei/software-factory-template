@@ -52,7 +52,7 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 <li><a href="#s4">4. 讓 Claude 把專案資訊填進去</a></li>
 <li><a href="#s5">5. 寫 spec（第一次寫計畫之前）</a></li>
 <li><a href="#s6">6. 第一個 commit</a></li>
-<li><a href="#s7">7. 放上 GitHub（新專案要，Template 不要）</a></li>
+<li><a href="#s7">7. 放上 GitHub（新專案自己一個新 repo）</a></li>
 <li><a href="#s8">8. Python 專案的差別</a></li>
 <li><a href="#s9">9. 之後的日常</a></li>
 <li><a href="#s10">10. Template 裡沒有、需要時再拿</a></li>
@@ -60,7 +60,7 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 </nav>
 <blockquote>
 <p>照順序做。指令都是 Windows PowerShell 5（不用 <code>&amp;&amp;</code>），一行一行貼上執行。
-Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>），不 push 到 GitHub；新專案才是要開 repo 的那一個。</p>
+Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>），備份在 private repo <code>JoeyTaipei/software-factory-template</code>；新專案永遠開一個自己的新 repo，不是 fork 這一個。</p>
 </blockquote>
 <h2 id="s0">0. 先想清楚三件事（5 分鐘）</h2>
 <ol>
@@ -118,7 +118,7 @@ Template 本身留在這台電腦（<code>C:\Users\JoeyWu\projects\Template</cod
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git add CLAUDE.md agent-workflow-playbook.md docs tasks templates package.json bun.lock bunfig.toml tsconfig.json scripts src .claude .github .devcontainer .gitignore .env.example stryker.config.json</code></pre></div>
 <p>加完再跑一次 <code>git status</code>，不應該還有 untracked 的檔案。</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git commit -m &quot;chore: start from Template&quot;</code></pre></div>
-<h2 id="s7">7. 放上 GitHub（新專案要，Template 不要）</h2>
+<h2 id="s7">7. 放上 GitHub（新專案自己一個新 repo）</h2>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>gh repo create my-new-app --private --source . --push</code></pre></div>
 <p>然後在 GitHub 網頁上（Claude 做不到）：</p>
 <ol>
