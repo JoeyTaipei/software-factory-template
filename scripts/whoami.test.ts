@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { isAgentSession, verdict } from "./whoami"
+import { gitVerdict, isAgentSession, verdict } from "./whoami"
 
 test.each([
   [{ CLAUDECODE: "1" }, true],
@@ -62,4 +62,46 @@ test("outside an agent session the owner identity passes (the owner's own termin
   const v = verdict({ login: "JoeyTaipei", permission: "ADMIN" }, false)
   expect(v.ok).toBe(true)
   expect(v.message).toContain("not an agent session")
+})
+
+const GH_HELPER = "!gh auth git-credential"
+
+test.each([
+  [
+    "the bot's helper and author",
+    { helpers: ["manager", "", GH_HELPER], author: "acme-bot <1+acme-bot@users.noreply.github.com> 1 +0000" },
+    true,
+  ],
+  [
+    "the owner's credential manager last",
+    { helpers: ["manager"], author: "acme-bot <1+acme-bot@users.noreply.github.com> 1 +0000" },
+    false,
+  ],
+  ["no helper at all", { helpers: [], author: "acme-bot <1+acme-bot@users.noreply.github.com> 1 +0000" }, false],
+  [
+    "the gh helper but the owner as author",
+    { helpers: ["", GH_HELPER], author: "Owner Name <owner@example.com> 1 +0000" },
+    false,
+  ],
+  ["no author ident", { helpers: ["", GH_HELPER], author: null }, false],
+])("gitVerdict in an agent session with %s passes = %p", (_label, git, ok) => {
+  expect(gitVerdict({ ...git, login: "acme-bot" }, true).ok).toBe(ok)
+})
+
+test("gitVerdict matches the login in the author case-insensitively", () => {
+  expect(gitVerdict({ helpers: [GH_HELPER], author: "Acme-Bot <x@y> 1 +0000", login: "acme-bot" }, true).ok).toBe(true)
+})
+
+test("gitVerdict fails closed when the gh login is unknown", () => {
+  expect(gitVerdict({ helpers: [GH_HELPER], author: "acme-bot <x@y> 1 +0000", login: null }, true).ok).toBe(false)
+})
+
+test("gitVerdict failure names what is wrong", () => {
+  const v = gitVerdict({ helpers: ["manager"], author: "Owner <o@x> 1 +0000", login: "acme-bot" }, true)
+  expect(v.message).toContain("credential helper")
+  expect(v.message).toContain("author")
+})
+
+test("gitVerdict outside an agent session only reports", () => {
+  expect(gitVerdict({ helpers: ["manager"], author: null, login: "owner" }, false).ok).toBe(true)
 })
