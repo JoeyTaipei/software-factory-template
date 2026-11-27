@@ -68,6 +68,46 @@ Changing hooks, settings or CI is rung 1 or 2, but those files are the owner's t
 - A hook acts only when it is "run under the hook's file name", not via `import.meta.main`: Node 22 doesn't have it, which would make the hook do nothing (fail open). The hook tests run the exact command in `settings.json`, so both the node and the bun paths are tested.
 - A change to `.claude/settings.json` takes effect **immediately** in running sessions. Creating it on a machine with neither node nor bun locks you out (it happened on 2026-11-20 while building this Template).
 
+### Agent identity: its own GitHub account, not the owner's
+
+Without it, the agent runs `gh` and `git push` with the owner's token: GitHub records every PR, comment and merge as the owner, an admin who can bypass branch rules, so only `guard-bash.mjs` (text matching) stops `gh pr merge --admin`, and nobody can tell afterwards who did what. Give agents their own lower-permission identity (Qodo works this way: the bot acts as itself with less permission, and guarded paths always need a human).
+
+**Recommended: a machine user** (decided 2026-11-27): a second GitHub account (e.g. `<owner>-bot`; GitHub allows one free machine account per person) added to each repo as a collaborator with **Write**, never Maintain or Admin. Agent sessions use it through their own `gh` config folder; the owner's terminal keeps the owner's account.
+
+| | Machine user (recommended) | GitHub App (upgrade path) |
+|---|---|---|
+| Secret | One token in the Windows credential store, 90-day expiry | An App private key; tokens last 1 hour, minted per session by a script |
+| Cost | Free on personal repos; one paid seat in a Team org | No seat |
+| Audit trail | Everything shows as `<owner>-bot` | Everything shows as `<app>[bot]` |
+| Setup on Windows | One `gh auth login` into the agent's `gh` config | A token-minting script, the key kept where the agent can't read it, re-mint when a session outlives the hour |
+| Choose when | Solo, a few repos | An org with many repos or paid seats |
+
+**Setup (the owner, by hand; an agent never creates accounts or tokens):**
+
+1. Create the account with its own email; turn on 2FA.
+2. Each repo: Settings → Collaborators → Add people → the bot, role **Write**. Accept the invitation signed in as the bot.
+3. Signed in as the bot: Settings → Developer settings → Personal access tokens → **Tokens (classic)** → scopes `repo` and `read:org` (what `gh` needs), expiry 90 days. Leave out `workflow` (then the bot can't push changes to `.github/workflows/`), `admin:*` and `delete_repo`. The Write role is the real limit: the account reaches only repos it was invited to. A fine-grained token is tighter, but GitHub's docs list collaborator access to another user's repo as a gap; use one if the repo shows up in its repository list.
+4. Give agent sessions their own `gh` config (PowerShell, once; paste the token when asked):
+   `$env:GH_CONFIG_DIR = "$HOME\.config\gh-agent"; gh auth login --hostname github.com --git-protocol https; gh auth status; Remove-Item Env:GH_CONFIG_DIR`
+5. Point every agent session at it: in the user-level `~/.claude/settings.json` (all projects on this machine; not the repo's file, since the path is per machine) add
+   ```json
+   "env": {
+     "GH_CONFIG_DIR": "C:\\Users\\<you>\\.config\\gh-agent",
+     "GIT_CONFIG_COUNT": "4",
+     "GIT_CONFIG_KEY_0": "credential.helper", "GIT_CONFIG_VALUE_0": "",
+     "GIT_CONFIG_KEY_1": "credential.helper", "GIT_CONFIG_VALUE_1": "!gh auth git-credential",
+     "GIT_CONFIG_KEY_2": "user.name", "GIT_CONFIG_VALUE_2": "<owner>-bot",
+     "GIT_CONFIG_KEY_3": "user.email", "GIT_CONFIG_VALUE_3": "<bot id>+<owner>-bot@users.noreply.github.com"
+   }
+   ```
+   The `GIT_CONFIG_*` pairs act like `git -c` on every git command the agent runs: the empty helper drops the owner's stored credential, `gh` supplies the bot's for `git push`, and commits are authored by the bot (the Claude trailer stays). Nothing in git config changes.
+6. Check it in a new agent session: `bun scripts/whoami.ts` must print `whoami: ok, gh runs as <owner>-bot with WRITE ...`. It fails (exit 1) whenever an agent session's `gh` has Admin or Maintain on the repo, or can't read its permission. Then pass `--agent=<owner>-bot` to `scripts/metrics.ts` (section 10).
+7. Repo rules, so the bot can't bypass: Settings → Rules → Rulesets → New branch ruleset, target the default branch, enforcement Active, **bypass list: Repository admin only** (the owner, never the bot); rules: Restrict deletions, Block force pushes, Require a pull request before merging, Require status checks `check` and `protected-paths`. A PR touching a protected path fails `protected-paths`, so the bot can't merge it and only the owner can (bypass). Since PRs now come from the bot, the owner can also approve them (GitHub never lets you approve your own PR).
+
+**Plan limit, plainly:** rulesets and branch protection on a **private** repo need **GitHub Pro** (personal account) or **Team** (org); GitHub Free has them only on public repos. On Free + private, an account with Write can push to `main` and merge any PR, so for the bot only `.claude/settings.json` deny rules and `guard-bash.mjs` stand in the way. Steps 1-6 still pay (audit trail, no admin token in agent hands); step 7 needs the upgrade.
+
+**What this does not stop:** the owner's own credentials stay on the same Windows account (credential store, the default `gh` config). The separate config stops mistakes and keeps the record honest; it is not a wall against an agent that goes looking. A hard boundary means running agents where the owner's credentials don't exist (a dev container or another OS user).
+
 ## 5. Where tasks come from: solo vs team projects
 
 | | Solo | Team |
@@ -163,6 +203,7 @@ Use each item at the matching step:
 - [ ] **Types**: `tsc --noEmit` with strict on; `@ts-ignore`/`@ts-expect-error` always needs a reason; new code starts strict.
 - [ ] **Parallel PRs that change the same doc** (`docs/decisions.md`, this playbook): merge one at a time; each later one merges `main` first and is verified again.
 - [ ] **After every Claude Code update**: run one command that should be denied and one that should be allowed, to confirm the permissions still work as configured.
+- [ ] **On a new machine, or after renewing the agent's token**: run `bun scripts/whoami.ts` in an agent session; it must say `ok` and name the agent account with Write (section 4, Agent identity).
 - [ ] **Where parallel PRs often conflict**: an "updated <date>" line at the top of each file, and the spec's version-number line. Don't add such lines; leave history to git and `docs/decisions.md`. A PR never bumps a shared version or changelog number itself; the number is assigned when it merges. (PO Agent: three parallel PRs all took SPEC v1.83, and every docs PR conflicted on a status line at the top of `docs/decisions.md`.)
 
 ## 10. Measuring the factory: weekly factory metrics
@@ -180,6 +221,7 @@ Use each item at the matching step:
 - **Watch the trend, not a single week**. If touches/PR doesn't go down, corrections are still stuck at the text layer and haven't become checks (section 3).
 - **Lines of code and tokens are deliberately not counted**: they reward volume, not how smoothly the process runs.
 - The definition of "human touch" rests on two facts: agents never comment on or review PRs (`/verify-pr` is read-only), and every agent commit carries Claude's co-author line. A commit made when you merge `main` into a branch by hand also counts as one human touch, on purpose.
+- Once agents act as their own account (section 4, Agent identity), add `--agent=<owner>-bot` (`bun scripts/metrics.ts 4 --agent=<owner>-bot`): its comments, reviews and commits then never count as human touches, whatever they say.
 - Run it once a week and paste the table into the retro (the Sprint retro template in `WORKING_AGREEMENT.md`; optional, template in `templates/WORKING_AGREEMENT.md`). The script calls `gh` once per PR; for PO Agent, 115 PRs over 4 weeks took about 2.5 minutes, so run it in the background.
 - To automate it: a weekly GitHub Actions `schedule` that runs it and opens an issue. Remember that `schedule` is only best-effort (production playbook stage 11); missing a week doesn't matter.
 
