@@ -362,6 +362,12 @@ async function pingHealthchecks(): Promise<void> {
 - Check the host is up and the scheduler entry is loaded; a loaded job doesn't mean the run worked: read the last log lines.
 ```
 
+**移動 production tag 之前：先寫 release summary**（排程工作從 `production` tag 跑時）
+
+1. 列出上次 tag 之後 merge 的每個 PR：`git log --merges --oneline production..origin/main`。
+2. 每個 PR 一行：**還沒證明的部分**（例如某個 client 的 integration seam 沒跑、只在 test site 跑過）。
+3. Owner 讀完這份 summary 才移動 tag；先記下舊的 SHA（`git rev-parse production`）。Rollback：`git tag -f production <舊 SHA> && git push -f origin production`（只有 owner 做）。
+
 ---
 
 ## 在 opencode 裡找到的設定陷阱
