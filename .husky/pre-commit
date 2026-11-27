@@ -1,0 +1,4 @@
+# Blocks a commit that tracks a secret file, a capture, or anything under private/ logs/ secrets/
+# (scripts/repo-data.mjs; `bun run check` and CI run the same rule). node runs it in well under a
+# second; bun is the fallback (~30 s per script on Windows).
+if command -v node >/dev/null 2>&1; then node scripts/repo-data.mjs; else bun scripts/repo-data.mjs; fi
