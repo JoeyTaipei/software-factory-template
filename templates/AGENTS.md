@@ -37,7 +37,7 @@ The hooks and permissions in .claude/ bind Claude Code only; for any other agent
 3. Commit `.env*`, `private/`, `logs/`, `*.har` or real client data (enforced: the pre-commit hook and `bun run check` repo-data step; for Claude Code also `protect-paths.mjs`).
 4. Edit `.claude/` except `.claude/skills/` (not `skills/verify-pr/`) (enforced for Claude Code: `protect-paths.mjs`; for others: `protected-paths` covers hooks and settings). <Owner> changes hooks and settings by hand.
 5. Edit a test or expected result to make it pass. An intended behaviour change changes it in its own `test:` commit with its `docs/decisions.md` entry (checked by `/verify-pr` step 2).
-6. Act on GitHub as <owner>: `gh` and `git push` run as the agent account `<owner>-bot` (Write, never Admin or Maintain) and never borrow <owner>'s token (enforced: `bun scripts/whoami.ts` fails when an agent session's `gh` has Admin or Maintain; the `main` ruleset's bypass list holds only <owner>, which needs GitHub Pro/Team on a private repo; setup in `agent-workflow-playbook.md` section 4, Agent identity).
+6. Act on GitHub as <owner>: `gh`, `git push` and commits run as the agent account `<owner>-bot` (write access, never Admin or Maintain), never with <owner>'s token (enforced: the `main` ruleset, bypass list <owner> only, which needs GitHub Pro/Team on a private repo, else review only; checked by `bun scripts/whoami.ts` before pushing or merging; setup: `agent-workflow-playbook.md` section 4, Agent identity).
 7. <Project rule, with what enforces it, e.g. "Call the payment API outside `src/payments/client.ts` (enforced: lint rule X)".>
 
 <!-- Verification as numbered, checkable steps. -->
