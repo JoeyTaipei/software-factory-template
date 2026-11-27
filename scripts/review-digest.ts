@@ -35,8 +35,8 @@ const EXT =
   "ts|tsx|js|jsx|mjs|cjs|json|jsonc|md|mdx|yml|yaml|toml|py|ipynb|sql|html|htm|css|scss|sh|ps1|bat|lock|txt|csv|xml|svg|go|rs|java|kt|rb|php|c|h|cpp|cs|swift|vue|svelte|prisma|graphql|proto|tf|ini|cfg"
 const PATH_LIKE = [
   /^[\w.-]+(?:\/[\w.-]+)*\/$/, // dir/ or dir/dir/
-  new RegExp(`^(?:[\\w.-]+\\/)*[\\w.*-]*\\.(?:${EXT})$`, "i"), // [dir/]file.ext
-  /^\.[a-z][\w-]*$/i, // .dotfile
+  new RegExp(`^(?:[\\w.-]+\\/)*[\\w.*-]+\\.(?:${EXT})$`, "i"), // [dir/]file.ext
+  new RegExp(`^\\.(?!(?:${EXT})$)[a-z][\\w-]{2,}$`, "i"), // .dotfile (.env), not a bare extension (.ts)
 ]
 // Paths outside backticks need a folder (`Node.js` is not a file); an optional :line follows.
 const BARE_PATH = new RegExp(
