@@ -19,7 +19,7 @@ export type PrData = {
   body: string
   comments: { author?: Author; body: string }[]
   reviews: { author?: Author; state?: string; body: string }[]
-  reviewComments: { path: string; body: string }[]
+  reviewComments: { path: string; body: string; login?: string }[]
 }
 export type Source = "review comment" | "review" | "comment" | "PR body"
 export type Finding = { pr: number; url: string; source: Source; text: string; files: string[] }
@@ -29,32 +29,58 @@ export type FrictionRow = { date: string; task: string; friction: string; promot
 
 const NO_FILE = "(no file named)"
 const SCOPE = /\b(risk|reviews?|reviewer|triage|findings?|verify-pr)\b/i
+// File extensions that name a file; `env` and `log` are left out on purpose, so
+// `process.env` and `console.log` stay code, not files.
+const EXT =
+  "ts|tsx|js|jsx|mjs|cjs|json|jsonc|md|mdx|yml|yaml|toml|py|ipynb|sql|html|htm|css|scss|sh|ps1|bat|lock|txt|csv|xml|svg|go|rs|java|kt|rb|php|c|h|cpp|cs|swift|vue|svelte|prisma|graphql|proto|tf|ini|cfg"
 const PATH_LIKE = [
-  /^[\w.@-]+(?:\/[\w.@*-]+)+\/?$/, // dir/file, dir/dir/
-  /^[\w.@-]+\/$/, // dir/
-  /^[\w@-][\w.@-]*\.[a-z]{1,5}$/i, // file.ext
-  /^\.[a-z][\w.-]*$/i, // .dotfile
+  /^[\w.-]+(?:\/[\w.-]+)*\/$/, // dir/ or dir/dir/
+  new RegExp(`^(?:[\\w.-]+\\/)*[\\w.*-]*\\.(?:${EXT})$`, "i"), // [dir/]file.ext
+  /^\.[a-z][\w-]*$/i, // .dotfile
 ]
-const STOPWORDS = new Set(
-  "a an and are as at be but by can could do does for from has have here if in into is it its no not of on one or our should so than that the their then there these this those to too was we were when which will with would you also again please just only very".split(
-    " ",
-  ),
+// Paths outside backticks need a folder (`Node.js` is not a file); an optional :line follows.
+const BARE_PATH = new RegExp(
+  `(^|[\\s(\\[])((?:[\\w.-]+\\/)+[\\w.*-]*\\.(?:${EXT}))(?::\\d+(?:-\\d+)?)?(?=$|[\\s),.;:\\]])`,
+  "gi",
 )
+// Common words, plus the kit's own review vocabulary (pr-reviewer's harm/likelihood/proof
+// labels, triage labels, the Risk section's door and proof lines), so a template that every
+// PR repeats never shows up as a "repeated finding".
+const STOPWORDS = new Set(
+  [
+    "a an and are as at be but by can could do does for from has have here if in into is it its no not of on one or our should so than that the their then there these this those to too was we were when which will with would you also again please just only very",
+    "harm likelihood walked through step suspected stated cited reproduced proven must-fix must fix should-fix nice-to-have overthinking important nit nits two-way one-way door revert undoes undo risk high medium low safe finding findings triage",
+  ]
+    .join(" ")
+    .split(" "),
+)
+const isBot = (login: string | undefined) => /\[bot\]$/i.test(login ?? "")
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+export const LIST_LIMIT = 500
 
 const unique = <T>(xs: T[]): T[] => [...new Set(xs)]
 const byNumber = (a: number, b: number) => a - b
 
-/** Drops HTML comments and fenced code blocks. */
+/** Normalizes line ends, then drops HTML comments and fenced code blocks. */
 function stripNoise(md: string): string {
-  return md.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*```[\s\S]*?^\s*```.*$/gm, "")
+  return md
+    .replace(/\r\n?/g, "\n")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^[ \t]*```[\s\S]*?^[ \t]*```.*$/gm, "")
 }
 
 const oneLine = (text: string) => stripNoise(text).replace(/\s+/g, " ").trim()
 
-/** File paths named in backticks (`src/a.ts`, `.claude/hooks/`), without `:line` suffixes, in order, once each. */
+const isPath = (s: string) => !s.includes("...") && PATH_LIKE.some((re) => re.test(s))
+const withoutUrls = (text: string) => text.replace(/\b[a-z]+:\/\/\S+/gi, " ")
+
+/** File paths named in backticks (`src/a.ts`, `.claude/hooks/`), then bare ones with a folder
+ * (src/a.ts:42), without `:line` suffixes, in order, once each. */
 export function filesIn(text: string): string[] {
   const spans = [...text.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]!.trim().replace(/:\d+(-\d+)?$/, ""))
-  return unique(spans.filter((s) => !/^[a-z]+:\/\//i.test(s) && PATH_LIKE.some((re) => re.test(s))))
+  const prose = withoutUrls(text.replace(/`[^`\n]+`/g, " "))
+  const bare = [...prose.matchAll(BARE_PATH)].map((m) => m[2]!)
+  return unique([...spans.filter((s) => !/^[a-z]+:\/\//i.test(s) && isPath(s)), ...bare])
 }
 
 /** The folder a path lives in (a path ending in "/" is its own folder); "(root)" for top-level files. */
@@ -74,13 +100,18 @@ const cells = (line: string) =>
 
 /** List items and table rows (not header rows) under headings that match Risk/review/triage/findings/verify-pr. */
 export function bodyItems(body: string): string[] {
-  const lines = stripNoise(body).split(/\r?\n/)
+  const lines = stripNoise(body).split("\n")
   const items: string[] = []
   let inScope = false
+  let scopeLevel = 0
   lines.forEach((line, i) => {
-    const heading = /^#{1,6}\s+(.*)$/.exec(line)
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line)
     if (heading) {
-      inScope = SCOPE.test(heading[1]!)
+      const level = heading[1]!.length
+      // A deeper heading inherits the scope (### Must-fix under ## Risk); a same or higher one re-decides.
+      if (inScope && level > scopeLevel) return
+      inScope = SCOPE.test(heading[2]!)
+      scopeLevel = level
       return
     }
     if (!inScope) return
@@ -96,16 +127,17 @@ export function bodyItems(body: string): string[] {
   return items
 }
 
-/** Every finding on one PR: review comments, reviews, comments, then PR-body items; empty text skipped. */
+/** Every finding on one PR: review comments, reviews, comments, then PR-body items; empty text
+ * and [bot] accounts (deploy previews, coverage) skipped. */
 export function findingsOf(pr: PrData): Finding[] {
   const make = (source: Source, raw: string, extra: string[] = []): Finding[] => {
     const text = oneLine(raw)
     return text ? [{ pr: pr.number, url: pr.url, source, text, files: unique([...extra, ...filesIn(text)]) }] : []
   }
   return [
-    ...pr.reviewComments.flatMap((c) => make("review comment", c.body, [c.path])),
-    ...pr.reviews.flatMap((r) => make("review", r.body)),
-    ...pr.comments.flatMap((c) => make("comment", c.body)),
+    ...pr.reviewComments.filter((c) => !isBot(c.login)).flatMap((c) => make("review comment", c.body, [c.path])),
+    ...pr.reviews.filter((r) => !isBot(r.author?.login)).flatMap((r) => make("review", r.body)),
+    ...pr.comments.filter((c) => !isBot(c.author?.login)).flatMap((c) => make("comment", c.body)),
     ...bodyItems(pr.body).flatMap((item) => make("PR body", item)),
   ]
 }
@@ -125,12 +157,14 @@ export function byArea(findings: Finding[]): Area[] {
   }
   return [...map]
     .map(([area, e]) => ({ area, findings: e.findings, prs: [...e.prs].sort(byNumber), files: [...e.files].sort() }))
-    .sort((a, b) => b.prs.length - a.prs.length || b.findings - a.findings || a.area.localeCompare(b.area))
+    .sort((a, b) => b.prs.length - a.prs.length || b.findings - a.findings || cmp(a.area, b.area))
 }
 
 /** Content words of a finding, with file paths removed (areas cover them). */
 function words(text: string): string[] {
-  const noFiles = text.replace(/`([^`\n]+)`/g, (span, inner: string) => (filesIn(span).length ? " " : inner))
+  const noFiles = withoutUrls(
+    text.replace(/`([^`\n]+)`/g, (span, inner: string) => (filesIn(span).length ? " " : inner)),
+  ).replace(BARE_PATH, "$1 ")
   return (noFiles.toLowerCase().match(/[a-z][a-z0-9-]*/g) ?? []).filter((w) => w.length > 1 && !STOPWORDS.has(w))
 }
 
@@ -155,7 +189,7 @@ export function repeated(findings: Finding[], minPrs = 2): Phrase[] {
       (a, b) =>
         b.prs.length - a.prs.length ||
         b.phrase.split(" ").length - a.phrase.split(" ").length ||
-        a.phrase.localeCompare(b.phrase),
+        cmp(a.phrase, b.phrase),
     )
   const kept: Phrase[] = []
   const covered: Phrase[] = []
@@ -204,8 +238,9 @@ export function digest(input: {
   since: string
   until: string
   friction: string | null
+  truncated?: boolean
 }): string {
-  const { prs, weeks, since, until, friction } = input
+  const { prs, weeks, since, until, friction, truncated = false } = input
   const urls = new Map(prs.map((p) => [p.number, p.url]))
   const links = (numbers: number[]) => numbers.map((n) => `[#${n}](${urls.get(n) ?? ""})`).join(", ")
   const findings = prs.flatMap(findingsOf)
@@ -217,6 +252,12 @@ export function digest(input: {
     `# Review digest: ${since} to ${until} (${plural(weeks, "week")})`,
     "",
     `${plural(prs.length, "merged PR")}, ${plural(findings.length, "finding")} (${plural(count("review comment"), "review comment")}, ${plural(count("review"), "review")}, ${plural(count("comment"), "comment")}, ${count("PR body")} from PR bodies).`,
+    ...(truncated
+      ? [
+          "",
+          `Only the first ${LIST_LIMIT} merged PRs were read (the list limit): run it with fewer weeks for the rest.`,
+        ]
+      : []),
     "",
     "## Candidates for a check (seen in 2 or more PRs)",
     "",
@@ -261,7 +302,7 @@ if (import.meta.main) {
   const run = (...args: string[]): string => {
     const r = Bun.spawnSync(["gh", ...args])
     if (r.exitCode !== 0) {
-      console.log(`review-digest: gh ${args.slice(0, 2).join(" ")} failed (${r.stderr.toString().trim()})`)
+      console.error(`review-digest: gh ${args.slice(0, 2).join(" ")} failed (${r.stderr.toString().trim()})`)
       process.exit(2)
     }
     return r.stdout.toString()
@@ -276,7 +317,7 @@ if (import.meta.main) {
       "--state",
       "merged",
       "--limit",
-      "500",
+      String(LIST_LIMIT),
       "--search",
       `merged:>=${since}`,
       "--json",
@@ -294,7 +335,7 @@ if (import.meta.main) {
         "--paginate",
         `repos/{owner}/{repo}/pulls/${pr.number}/comments`,
         "--jq",
-        ".[] | {path, body} | @json", // one JSON object per line, newlines escaped
+        ".[] | {path, body, login: .user.login} | @json", // one JSON object per line, newlines escaped
       )
         .split("\n")
         .filter(Boolean)
@@ -302,5 +343,6 @@ if (import.meta.main) {
     }))
   const frictionFile = Bun.file("tasks/friction-log.md")
   const friction = (await frictionFile.exists()) ? await frictionFile.text() : null
-  console.log(digest({ prs, weeks, since, until: new Date().toISOString().slice(0, 10), friction }))
+  const until = new Date().toISOString().slice(0, 10)
+  console.log(digest({ prs, weeks, since, until, friction, truncated: listed.length >= LIST_LIMIT }))
 }
