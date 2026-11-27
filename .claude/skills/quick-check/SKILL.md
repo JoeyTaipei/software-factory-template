@@ -15,9 +15,9 @@ git diff --name-only main...HEAD
 git status --porcelain
 ```
 
-Changed = the union of both (for `status`, the path after the two status letters; for a rename, the new path), plus `$ARGUMENTS`. Drop deleted files. Keep `.ts` and `.tsx` files.
+Changed = the union of both (for `status`, the path after the two status letters; for a rename, the new path), plus `$ARGUMENTS`. Drop deleted files. Keep code files: `.ts`, `.tsx`, `.mjs`, `.js` (hooks and `scripts/repo-data.mjs` are plain JavaScript on purpose, so node can run them fast).
 
-No changed TypeScript file: say so in one line and stop.
+No changed code file: say so in one line and stop.
 
 ## 2. Which tests
 
@@ -26,9 +26,13 @@ No changed TypeScript file: say so in one line and stop.
   ```bash
   git grep -lE "from ['\"].*\b<name>['\"]" -- '*.test.ts'
   ```
-- A changed `scripts/<name>.ts` runs `scripts/<name>.test.ts`; a changed `.claude/hooks/<name>.ts` runs `.claude/hooks/<name>.test.ts`.
+- A changed `scripts/<name>.ts` or `scripts/<name>.mjs` runs `scripts/<name>.test.ts` if it exists, plus every test file that names it (a `.mjs` file is often spawned by path, not imported):
+  ```bash
+  git grep -lE "\b<name>(\.m?[jt]s)?['\"]" -- '*.test.ts'
+  ```
+- A changed `.claude/hooks/<name>.ts` or `.claude/hooks/<name>.mjs` runs `.claude/hooks/<name>.test.ts` if it exists, plus every test file that names it (same `git grep` as above).
 - A changed shared helper or fixture (imported by many tests): the tests in its folder.
-- `e2e/*.spec.ts` files are Playwright tests: never pass them to `bun test`; say "run `bun run test:e2e`" instead.
+- `e2e/*.spec.ts` files are Playwright tests: never pass them to `bun test`; say "run `bun run test:e2e`" instead. If nothing else mapped, that line is the whole answer: skip step 3.
 - Nothing mapped: say so, and suggest the full check.
 
 ## 3. Run
