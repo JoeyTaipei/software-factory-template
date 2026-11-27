@@ -279,3 +279,91 @@ test("digest truncates long finding text in the full list", () => {
   expect(line.endsWith("…")).toBe(true)
   expect(line.length).toBeLessThan(260)
 })
+
+// Regressions from the pr-reviewer findings on this script.
+
+test.each([
+  ["code identifiers are not files: `process.env`, `console.log`, `JSON.parse`, `req.body`", []],
+  ["refs and packages are not files: `origin/main`, `origin/main...HEAD`, `@types/node`, `owner/repo`", []],
+  ["`src/auth/` and `docs/spec.md`", ["src/auth/", "docs/spec.md"]],
+  ["bare path scripts/review-digest.ts:42 and (src/a.ts)", ["scripts/review-digest.ts", "src/a.ts"]],
+  ["a bare url https://example.com/a.ts is not a file", []],
+])("filesIn(%p) regression", (text, files) => {
+  expect(filesIn(text)).toEqual(files)
+})
+
+test("bodyItems reads CRLF bodies, including a fence right after a heading or an item", () => {
+  const body = [
+    "## What changed",
+    "",
+    "- not a finding",
+    "",
+    "## Risk",
+    "",
+    "```",
+    "risk: high",
+    "```",
+    "",
+    "- `src/a.ts` drops the promise",
+    "- after",
+    "```",
+    "code",
+    "```",
+    "",
+    "## Testing",
+    "",
+    "```",
+    "tail",
+    "```",
+    "- not a finding either",
+  ].join("\r\n")
+  expect(bodyItems(body)).toEqual(["`src/a.ts` drops the promise", "after"])
+})
+
+test("a sub-heading inherits its parent's scope until a heading at the same or a higher level", () => {
+  expect(bodyItems("## Risk\n\n### Must-fix\n- a\n\n### Spec pass\n- b\n\n## Testing\n- no")).toEqual(["a", "b"])
+  expect(bodyItems("## Intent\n### Review notes\n- yes\n#### Details\n- also\n## Testing\n- no")).toEqual([
+    "yes",
+    "also",
+  ])
+})
+
+test("the kit's own review wording is never a repeated phrase", () => {
+  const out = repeated([
+    finding({ pr: 1, text: "`src/a.ts:10` drops the promise; harm 4, likelihood 3, walked through | must-fix" }),
+    finding({ pr: 2, text: "`lib/b.ts:5` wrong date parse; harm 3, likelihood 4, walked through | must-fix" }),
+    finding({ pr: 1, text: "Two-way door: a revert undoes it. Suspected, overthinking, Important, Nit." }),
+    finding({ pr: 2, text: "two-way door, a revert undoes it; suspected; overthinking; important; nit" }),
+  ])
+  expect(out).toEqual([])
+})
+
+test("findingsOf skips comments, reviews and review comments by [bot] accounts", () => {
+  const found = findingsOf(
+    pr({
+      comments: [
+        { author: { login: "vercel[bot]" }, body: "Preview ready" },
+        { author: { login: "joey" }, body: "real one" },
+      ],
+      reviews: [{ author: { login: "github-actions[bot]" }, state: "COMMENTED", body: "Coverage 90%" }],
+      reviewComments: [{ path: "src/a.ts", body: "auto note", login: "some-linter[bot]" }],
+    }),
+  )
+  expect(found.map((f) => f.text)).toEqual(["real one"])
+})
+
+test("a phrase chained to a kept one through a dropped one on the same PRs collapses into it", () => {
+  // Pinned on purpose: both point the owner to the same PRs, where the second one is in plain view.
+  const out = repeated([
+    finding({ pr: 1, text: "missing retry on network error" }),
+    finding({ pr: 1, text: "swallows network error" }),
+    finding({ pr: 2, text: "missing retry on network error" }),
+    finding({ pr: 2, text: "swallows network error" }),
+  ])
+  expect(out.map((r) => r.phrase)).toEqual(["missing retry network"])
+})
+
+test("digest warns when the PR list hit the fetch limit", () => {
+  const md = digest({ prs: [], weeks: 4, since: "2026-10-30", until: "2026-11-27", friction: null, truncated: true })
+  expect(md).toContain("Only the first 500 merged PRs were read")
+})
