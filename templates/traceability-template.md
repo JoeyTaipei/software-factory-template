@@ -1,12 +1,12 @@
 # Traceability: <name>
 
 <!--
-用法見 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md` 第 4 步。結構依 CMU 17-313 P4 的 traceability/<andrewid>.md。
-複製到專案的 traceability/<name>.md（或 docs/），把 <...> 換成自己的內容。
-下方範例列是 opencode 權限規則的實際案例（已用真實程式碼驗證），換成自己的需求後刪掉。
+How to use it: see [kit/playbooks/property-testing-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/property-testing-playbook.md) step 4. The structure follows traceability/<andrewid>.md from CMU 17-313 P4.
+Copy it to traceability/<name>.md (or docs/) in your project and replace each <...> with your own content.
+The example rows below are a real case from opencode permission rules (verified against the real code). Delete them once you add your own requirements.
 -->
 
-**Target feature:** <例：opencode permission rules — `packages/opencode/src/permission/index.ts`（`evaluate`、`fromConfig`）、`src/util/wildcard.ts`>
+**Target feature:** <e.g. opencode permission rules — `packages/opencode/src/permission/index.ts` (`evaluate`, `fromConfig`), `src/util/wildcard.ts`>
 
 ## Requirements
 
@@ -27,7 +27,7 @@ Properties written or suggested by opencode or another AI tool: <list by require
 | R3 | The agent can never delete important files. | A bash command whose last matching rule is `deny` is never executed. With the bash catch-all `"*"` set to `ask`, any command not allowed by a more specific rule requires user approval before it runs. | **Feasibility.** Matching is on the command string, so a deny on `rm *` cannot see `find . -delete` or `python -c "..."` (verified: `find . -delete` → `allow` under `{"bash": {"*": "allow", "rm *": "deny"}}`), and the system cannot know which files are "important". The underlying need (S-2: "nothing gets deleted without me knowing") is kept by the recommended config `{"bash": {"*": "ask", "rm *": "deny"}}` (verified at app level: `find . -delete` → `ask`). opencode's built-in default is `"*": "allow"`, so this is a config recommendation, not a default guarantee. |
 | R4 | C-3: a more specific rule overrides a general one. S-6: the last rule wins. | When a command matches several rules, the last matching rule in the config decides the action; order within the config, not specificity, determines precedence. | **Conflict.** C-3 and S-6 disagree, and the implementation uses `findLast` (order). Verified: `{"bash": {"rm *": "deny", "*": "allow"}}` gives `rm -rf /` → `allow`. Kept S-6 because it matches the code and is checkable; C-3's need (a deny should not be silently overridden) becomes a follow-up requirement for a config warning. |
 
-<!-- 如果所有需求都沒改：在這裡寫 1～2 句說明為什麼全部保留。 -->
+<!-- If no requirement changed: write 1-2 sentences here on why all were kept. -->
 
 ## Hand-written mutants
 

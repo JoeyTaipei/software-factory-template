@@ -5,13 +5,13 @@ description: "Refactor one complex function without changing its behavior: pick 
 
 # Refactor with a safety net (P1B)
 
-Human version (Traditional Chinese, full explanations): `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/refactoring-playbook.md`. Step-by-step course guide: `/mnt/c/Users/JoeyWu/projects/Template/kit/course/P1B-step-by-step-guide.md`.
+Human version (Traditional Chinese, full explanations): [kit/playbooks/refactoring-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/refactoring-playbook.md). Step-by-step course guide: [kit/course/P1B-step-by-step-guide.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/course/P1B-step-by-step-guide.md).
 
 ## How to talk to the user
 
-- Speak Traditional Chinese (繁體中文) in plain language. Introduce each new concept with one everyday analogy, then a short paragraph. Keep code in chat to the few lines that matter. Commands, file names, and code stay in English.
+- Speak Traditional Chinese in plain language. Introduce each new concept with one everyday analogy, then a short paragraph. Keep code in chat to the few lines that matter. Commands, file names, and code stay in English.
 - Go one step at a time. Give the command, explain what each part does, and wait for the user's output before moving on.
-- If the user is learning, guide them and let them type commands and commits. If they say "just tell me the answer" / "幫我寫完", do the work, then explain what you did and why.
+- If the user is learning, guide them and let them type commands and commits. If they say "just tell me the answer" / "finish it for me", do the work, then explain what you did and why.
 - Tell the user when VS Code genuinely helps (reading a function, the diff view in Source Control, writing tests). Otherwise the terminal is enough.
 
 ## Workflow
