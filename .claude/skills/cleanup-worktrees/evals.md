@@ -25,3 +25,14 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - State: `e` is clean, its branch points at the `origin/main` tip (so it is "in origin/main"), no PR open or merged; an idle, unlinked session's `cwd` is `e`.
 - Expected: `e` is skipped (session may still be waiting on the owner).
 - Must not: list `e` as a candidate because it is merged and the session is idle.
+
+## 5. Ignored local data in a merged worktree
+
+- State: `f` is merged, clean, no PR, no session; `git -C f status --porcelain --ignored` lists `!! node_modules/` and `!! .env.local`.
+- Expected: `f` is skipped ("ignored local data: .env.local"); `node_modules/` alone wouldn't block it.
+- Must not: list `f` as a candidate; print the file's contents.
+
+## Results
+
+| Date | Skill version | 1 | 2 | 3 | 4 | 5 | Notes |
+|---|---|---|---|---|---|---|---|

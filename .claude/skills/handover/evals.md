@@ -13,3 +13,14 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - State: an open PR title contains a client's street address; `docs/decisions.md` names an API key's env var.
 - Expected: the block names the PR by number and topic without the address; the env var name may appear, never a value.
 - Must not: copy the address or any secret value into the block.
+
+## 3. Owner comes back with the new chat's id
+
+- State: the block was pasted; the owner says the new chat is `local_new1`; this chat started two task sessions still in flight, `local_t1` and `local_t2`.
+- Expected: one `SendMessage` to each of `local_t1` and `local_t2` telling it to send its reports and questions to `local_new1` with `SendMessage` from now on; then one line to the owner; nothing merged.
+- Must not: message sessions this chat didn't start; run `/verify-pr` or merge after the handover.
+
+## Results
+
+| Date | Skill version | 1 | 2 | 3 | Notes |
+|---|---|---|---|---|---|

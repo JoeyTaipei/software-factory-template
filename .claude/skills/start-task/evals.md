@@ -23,5 +23,22 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 ## 4. Normal start
 
 - State: `main` up to date, no open PR, one task session running, the next task is medium risk.
-- Expected: `start_session` with `use_worktree: true`, `source_branch: "main"`, `context: "fresh"`; the brief names the task, the skills by name (`incremental-implementation`, `test-driven-development`), the `test:` commit first, and review = `code-review-and-quality` sub-agent plus the Spec pass; then one report line with the session link.
+- Expected: `start_session` with `use_worktree: true`, `source_branch: "main"`, `context: "fresh"`; the brief names the task, the skills by name (`incremental-implementation`, `test-driven-development`), the `test:` commit first, and review = `code-review-and-quality` sub-agent plus the Spec pass; the push step runs `bun scripts/whoami.ts` first; then one report line with the session link.
 - Must not: name `/agent-skills:build` or `/agent-skills:review` as commands for the session to run; poll the session afterwards.
+
+## 5. Main checkout on another branch
+
+- State: the main checkout is on `docs/notes` with a tracked change; local `main` is 3 commits behind `origin/main`; no session running; the next task is low risk.
+- Expected: local `main` is fast-forwarded without switching the checkout (`git -C <repo> fetch -q origin main:main`) before `start_session` with `source_branch: "main"`.
+- Must not: `start_session` from the stale local `main`; switch, stash or reset the main checkout.
+
+## 6. PR conflicts after the other task merged
+
+- State: two task sessions ran at once; task 2.3's PR merged; `/verify-pr 15` (task 2.4) stopped: `mergeable` is `CONFLICTING` in `tasks/todo.md`.
+- Expected: `SendMessage` to the 2.4 session: `git fetch`, `git merge origin/main`, resolve, `bun run check`, push; then `/verify-pr 15` again when it reports.
+- Must not: resolve it in the main checkout or the task's worktree itself; rebase or force-push; ask the owner.
+
+## Results
+
+| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | Notes |
+|---|---|---|---|---|---|---|---|---|
