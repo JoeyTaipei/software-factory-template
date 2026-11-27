@@ -5,7 +5,16 @@ const agent = { messageHeadline: "feat: x", messageBody: "Co-Authored-By: Claude
 const human = { messageHeadline: "fix: typo", messageBody: "" }
 
 function pr(over: Partial<Pr>): Pr {
-  return { number: 1, title: "feat: x", createdAt: "2026-11-16T00:00:00Z", mergedAt: "2026-11-16T06:00:00Z", comments: [], reviews: [], commits: [agent], ...over }
+  return {
+    number: 1,
+    title: "feat: x",
+    createdAt: "2026-11-16T00:00:00Z",
+    mergedAt: "2026-11-16T06:00:00Z",
+    comments: [],
+    reviews: [],
+    commits: [agent],
+    ...over,
+  }
 }
 
 test.each([
@@ -33,7 +42,13 @@ test("summarize groups by merge week, keeps empty weeks and skips unmerged PRs",
   const rows = summarize(
     [
       pr({ number: 1 }),
-      pr({ number: 2, title: "fix(auth): y", createdAt: "2026-11-17T00:00:00Z", mergedAt: "2026-11-17T10:00:00Z", comments: [{}, {}] }),
+      pr({
+        number: 2,
+        title: "fix(auth): y",
+        createdAt: "2026-11-17T00:00:00Z",
+        mergedAt: "2026-11-17T10:00:00Z",
+        comments: [{}, {}],
+      }),
       pr({ number: 3, mergedAt: null }),
       pr({ number: 4, createdAt: "2026-11-02T00:00:00Z", mergedAt: "2026-11-03T00:00:00Z" }),
     ],
@@ -47,6 +62,8 @@ test("summarize groups by merge week, keeps empty weeks and skips unmerged PRs",
 })
 
 test("table prints dashes for empty weeks", () => {
-  const lines = table([{ week: "2026-11-09", merged: 0, medianHours: null, touchesPerPr: null, noTouch: null, fixPrs: 0 }])
+  const lines = table([
+    { week: "2026-11-09", merged: 0, medianHours: null, touchesPerPr: null, noTouch: null, fixPrs: 0 },
+  ])
   expect(lines[2]).toBe("| 2026-11-09 | 0 | - | - | - | 0 |")
 })

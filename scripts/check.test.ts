@@ -32,17 +32,28 @@ test.each([
   expect(classify(file)).toContain(reason)
 })
 
-test.each([".env.example", "src/server.ts", "docs/logs.md", "src/private-api.ts", "secrets.md"])("allows %s", (file) => {
-  expect(classify(file)).toBeNull()
-})
+test.each([".env.example", "src/server.ts", "docs/logs.md", "src/private-api.ts", "secrets.md"])(
+  "allows %s",
+  (file) => {
+    expect(classify(file)).toBeNull()
+  },
+)
 
 test("lists one line per violation", () => {
-  expect(repoDataViolations(["src/a.ts", "logs/x.log", ".env"])).toEqual(["logs/x.log: under logs/", ".env: secret file (.env)"])
+  expect(repoDataViolations(["src/a.ts", "logs/x.log", ".env"])).toEqual([
+    "logs/x.log: under logs/",
+    ".env: secret file (.env)",
+  ])
 })
 
 test("modes pick their steps", () => {
   expect(steps([]).map((s) => s.name)).toEqual(["versions", "repo data", "lint", "typecheck", "test", "build"])
-  expect(steps(["--quick", "src/a.test.ts", "./scripts/b.test.ts"]).map((s) => s.name)).toEqual(["repo data", "lint", "typecheck", "bun test ./src/a.test.ts ./scripts/b.test.ts"])
+  expect(steps(["--quick", "src/a.test.ts", "./scripts/b.test.ts"]).map((s) => s.name)).toEqual([
+    "repo data",
+    "lint",
+    "typecheck",
+    "bun test ./src/a.test.ts ./scripts/b.test.ts",
+  ])
   expect(steps(["--repo-data-only"]).map((s) => s.name)).toEqual(["repo data"])
   expect(() => steps(["--quick"])).toThrow()
   expect(() => steps(["--fast"])).toThrow()

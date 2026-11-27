@@ -41,7 +41,13 @@ test("covers: no changed files passes", () => {
 })
 
 test("covers: only unprotected files pass", () => {
-  const files = ["src/server.ts", "README.md", "docs/decisions.md", ".claude/skills/quick-check/SKILL.md", "scripts/metrics.ts"]
+  const files = [
+    "src/server.ts",
+    "README.md",
+    "docs/decisions.md",
+    ".claude/skills/quick-check/SKILL.md",
+    "scripts/metrics.ts",
+  ]
   expect(verdict(files)).toEqual({ code: 0, lines: ["protected-paths: none"] })
 })
 
@@ -66,21 +72,21 @@ test("covers: parseChanged trims, drops blank lines and Windows line ends", () =
 
 const script = path.join(import.meta.dir, "protected-paths.ts")
 async function run(stdin: string) {
-  const proc = Bun.spawn([process.execPath, script], { stdin: new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe" })
+  const proc = Bun.spawn([process.execPath, script], {
+    stdin: new TextEncoder().encode(stdin),
+    stdout: "pipe",
+    stderr: "pipe",
+  })
   const [code, stdout] = await Promise.all([proc.exited, new Response(proc.stdout).text()])
   return { code, stdout }
 }
 
 // Bun takes ~30 s to start a script on Windows, so the CLI tests get a long timeout.
-test(
-  "covers: CLI exits 1 on a protected file and 0 otherwise",
-  async () => {
-    const hit = await run("src/server.ts\nscripts/check.ts\n")
-    expect(hit.code).toBe(1)
-    expect(hit.stdout).toContain("protected-paths: scripts/check.ts")
-    const miss = await run("src/server.ts\n")
-    expect(miss.code).toBe(0)
-    expect(miss.stdout.trim()).toBe("protected-paths: none")
-  },
-  180_000,
-)
+test("covers: CLI exits 1 on a protected file and 0 otherwise", async () => {
+  const hit = await run("src/server.ts\nscripts/check.ts\n")
+  expect(hit.code).toBe(1)
+  expect(hit.stdout).toContain("protected-paths: scripts/check.ts")
+  const miss = await run("src/server.ts\n")
+  expect(miss.code).toBe(0)
+  expect(miss.stdout.trim()).toBe("protected-paths: none")
+}, 180_000)
