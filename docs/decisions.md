@@ -7,7 +7,7 @@ Source of truth for the decisions behind the spec (`docs/spec.md`) and the docs.
 - **When an entry is needed:** a change to what the product does (behaviour a user or the client would notice), or anything that **loosens** a control (a hook, a permission, a check, a review step, a Must-never rule). The entry goes in the **same commit** as the change, together with the spec lines it changes.
 - **Not needed:** tightening a control or dev-tooling change; a clear commit message is enough.
 - **Newest first.** Each entry is dated (`20 Nov 2026`) and names who decided, quoting their words when the decision came from chat.
-- **Keep it out of always-read files.** `CLAUDE.md` points here; it never copies the history.
+- **Keep it out of always-read files.** `AGENTS.md` (and `CLAUDE.md` through it) points here; neither copies the history.
 - An entry is never edited after its PR merges. A later decision that changes it is a new entry that names the old one.
 
 ## Entry shape
@@ -18,7 +18,7 @@ Source of truth for the decisions behind the spec (`docs/spec.md`) and the docs.
 - **Found:** what was noticed, by whom, with the evidence (PR, failing check, log line).
 - **Decided:** the rule or behaviour now in force, precise enough to test.
 - **Loosens?** No / Yes: which control, why that is acceptable, and what still guards it.
-- **Carried in:** the files and spec lines changed in the same commit (e.g. `CLAUDE.md` Must never #2, `.claude/settings.json` deny).
+- **Carried in:** the files and spec lines changed in the same commit (e.g. `AGENTS.md` Must never #2, `.claude/settings.json` deny).
 ```
 
 ## Status

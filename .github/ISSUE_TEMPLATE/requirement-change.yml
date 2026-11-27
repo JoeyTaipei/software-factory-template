@@ -1,65 +1,65 @@
-name: 需求修改 (Requirement change)
-description: 在寫 property 或 triage 時發現需求 infeasible / conflicting / uncheckable，記錄改寫（對應 traceability 的 Requirement changes 表）
+name: Requirement change
+description: "While writing a property or triaging, you found a requirement infeasible / conflicting / uncheckable. Record the rewrite (matches the Requirement changes table in traceability)."
 title: "[Req change] R"
 labels: ["requirement"]
 body:
   - type: markdown
     attributes:
       value: |
-        改寫規則：保留使用者的 underlying need，只改做不到或測不了的部分；改寫後仍要引用原本的訪談證據。
-        見 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md` 第 4 步。合併後把這一列同步到 `traceability/<name>.md` 的 `## Requirement changes`。
+        Rewrite rule: keep the user's underlying need, and change only the part that can't be built or can't be tested. The rewrite must still cite the original interview evidence.
+        See https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/property-testing-playbook.md step 4. After merging, copy this row into `## Requirement changes` in `traceability/<name>.md`.
   - type: input
     id: req_id
     attributes:
-      label: 需求 ID 和原本的 issue
-      placeholder: "R3（#12）"
+      label: Requirement ID and original issue
+      placeholder: "R3 (#12)"
     validations:
       required: true
   - type: dropdown
     id: reason
     attributes:
-      label: 為什麼要改
+      label: Why change it
       options:
-        - Infeasible（實作機制做不到）
-        - Conflicting（和另一條需求或另一位受訪者衝突）
-        - Uncheckable（寫不出 expect，判斷有爭議）
+        - Infeasible (the implementation can't do it)
+        - Conflicting (clashes with another requirement or another interviewee)
+        - Uncheckable (can't write an expect; the judgment is disputed)
     validations:
       required: true
   - type: textarea
     id: original
     attributes:
-      label: 原本的需求（P3 原文）
-      placeholder: AI 永遠不能刪掉重要檔案。
+      label: Original requirement (P3 wording)
+      placeholder: The AI can never delete important files.
     validations:
       required: true
   - type: textarea
     id: revised
     attributes:
-      label: 改寫後的需求
-      placeholder: 最後一條符合規則是 deny 的指令一定不會被執行；bash 的 catch-all "*" 設為 ask 時，沒被更具體規則允許的指令都要使用者核准。
+      label: Revised requirement
+      placeholder: 'A command whose last matching rule is deny is never executed. When the bash catch-all "*" is set to ask, any command not allowed by a more specific rule needs user approval.'
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: 證據（為什麼做不到／衝突在哪／為什麼測不了）
-      description: 盡量附上實際驗證結果（輸入 → 實際輸出），或 property 的 shrunk counterexample。
+      label: Evidence (why it can't be built / where the conflict is / why it can't be tested)
+      description: Where you can, attach a real verification result (input → actual output), or the property's shrunk counterexample.
       placeholder: |
-        設定 {"bash": {"*": "allow", "rm *": "deny"}} 時，`find . -delete` → allow。
-        比對只看指令字串，無法判斷指令是否刪檔。
+        With {"bash": {"*": "allow", "rm *": "deny"}}, `find . -delete` → allow.
+        Matching looks only at the command string, so it can't tell whether a command deletes files.
     validations:
       required: true
   - type: textarea
     id: need
     attributes:
-      label: 保留的 underlying need（引用訪談編號）
-      placeholder: 'S-2「沒經過我同意不能刪東西」→ 由建議設定 {"bash": {"*": "ask", "rm *": "deny"}} 保證（App 層已驗證）；opencode 內建預設是 allow，所以是設定建議，不是預設保證。'
+      label: Underlying need kept (cite the interview note IDs)
+      placeholder: 'S-2 "nothing gets deleted without my OK" → guaranteed by the recommended config {"bash": {"*": "ask", "rm *": "deny"}} (verified at app level). opencode''s built-in default is allow, so this is a config recommendation, not a default guarantee.'
     validations:
       required: true
   - type: textarea
     id: followup
     attributes:
-      label: 被放下的需求如何處理（衝突時必填；沒有就寫「無」）
-      placeholder: C-3 的 need（deny 不該被默默覆蓋）→ 新需求：被後面規則完全覆蓋的 deny 要顯示警告（#15）。
+      label: What happens to the dropped requirement (required for conflicts; if none, write "none")
+      placeholder: "C-3's need (a deny should not be silently overridden) → new requirement: show a warning when a deny is fully overridden by a later rule (#15)."
     validations:
       required: true

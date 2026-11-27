@@ -1,69 +1,69 @@
-# 需求訪談工具包
+# Requirements interview kit
 
-用法見 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/requirements-playbook.md`。複製這份檔案，把 `<...>` 換成你的內容。
+How to use it: see [kit/playbooks/requirements-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/requirements-playbook.md). Copy this file and replace each `<...>` with your own content.
 
-## 1. 目標功能
+## 1. Target feature
 
-- **功能**：<例：opencode 權限規則（`opencode.json` → `{"permission": {"bash": {"*": "allow", "rm *": "deny"}}}`）>
-- **程式碼位置**：<例：`packages/opencode/src/permission/index.ts`（`evaluate`、`fromConfig`）、`src/util/wildcard.ts`、預設規則 `src/agent/agent.ts`>
-- **為什麼選它**：<同樣輸入 → 同樣輸出嗎？>
+- **Feature**: <e.g. opencode permission rules (`opencode.json` → `{"permission": {"bash": {"*": "allow", "rm *": "deny"}}}`)>
+- **Code location**: <e.g. `packages/opencode/src/permission/index.ts` (`evaluate`, `fromConfig`), `src/util/wildcard.ts`, default rules in `src/agent/agent.ts`>
+- **Why this one**: <same input → same output?>
 
-## 2. 訪談腳本（約 1 頁）
+## 2. Interview script (about 1 page)
 
-開場：說明目的（「我想知道這個功能應該怎麼運作」），問能不能錄音，然後**現場示範功能**。
+Opening: explain the goal ("I want to know how this feature should work"), ask whether you may record, then **demo the feature live**.
 
-| # | 類型 | 問題 | 準備的追問 |
+| # | Type | Question | Prepared follow-up |
 |---|---|---|---|
-| 1 | 暖身 | 你平常怎麼用 <功能>？ | 上次用是做什麼？ |
-| 2 | Invariant | 用 <功能> 時，什麼事**絕對不能**發生？ | 可以給我一個具體例子嗎？你遇過嗎？ |
-| 3 | Round-trip | 如果你做了 <X>，然後復原，你預期看到什麼？ | 有什麼東西應該留下來／消失？（功能沒有復原操作時，這題可能問不出東西，照實記錄） |
-| 4 | Metamorphic | 如果輸入稍微改一下（<例：多一個空白、換順序>），什麼該不變？什麼該變？ | 你預期看到什麼？ |
-| 5 | Oracle | 你**怎麼知道**它給了錯的答案？ | 你會拿什麼來對照？上次發現它錯是什麼情況？ |
-| 6 | 收尾 | 有什麼我沒問到、但你覺得重要的？ | — |
+| 1 | Warm-up | How do you usually use <feature>? | What did you use it for last time? |
+| 2 | Invariant | When you use <feature>, what must **never** happen? | Can you give me a concrete example? Has it happened to you? |
+| 3 | Round-trip | If you do <X> and then undo it, what do you expect to see? | What should stay / disappear? (If the feature has no undo, this question may get nothing; record that as it is.) |
+| 4 | Metamorphic | If the input changes a little (<e.g. an extra space, a different order>), what should stay the same? What should change? | What do you expect to see? |
+| 5 | Oracle | **How do you know** it gave a wrong answer? | What do you compare it against? What happened the last time you caught it being wrong? |
+| 6 | Wrap-up | Is there anything I didn't ask that you think matters? | — |
 
-萬用追問：「可以給我一個具體例子嗎？」「你上次遇到是什麼情況？」「你預期看到什麼？」「為什麼？」
+All-purpose follow-ups: "Can you give me a concrete example?" "What happened the last time you ran into it?" "What do you expect to see?" "Why?"
 
-假設題（「如果…你會希望…？」）的答案常常不準，盡量接一個問過去經驗的追問。
+Answers to hypothetical questions ("If…, would you want…?") are often unreliable; where you can, follow up with a question about past experience.
 
-## 3. 訪談紀錄
+## 3. Interview log
 
-| 代號 | 對象（角色） | 日期 | 時長 | 方式 |
+| Code | Interviewee (role) | Date | Length | Format |
 |---|---|---|---|---|
-| C | <同儕使用者> | | | 面對面／遠端 |
-| S | <專家> | | | |
-| O | <外行，例：後端工程師，每天用 Copilot> | | | |
+| C | <peer user> | | | In person / remote |
+| S | <expert> | | | |
+| O | <outsider, e.g. a backend engineer who uses Copilot every day> | | | |
 
-## 4. 訪談筆記（每人一節，盡量寫原話）
+## 4. Interview notes (one section per person, verbatim where you can)
 
-### C：<對象>
+### C: <interviewee>
 
-問了：#1、#2、#4、#5　臨場追問：<…>
+Asked: #1, #2, #4, #5  Follow-ups on the spot: <…>
 
-- C-1：
-- C-2：
-- C-3：
+- C-1:
+- C-2:
+- C-3:
 
-### S：<對象>
+### S: <interviewee>
 
-- S-1：
+- S-1:
 
-### O：<對象>
+### O: <interviewee>
 
-- O-1：
+- O-1:
 
-## 5. 需求表（5～8 條）
+## 5. Requirements table (5–8 rows)
 
-欄位依 CMU P3 工作簿：ID | Interview evidence | Requirement | Acceptance Criteria。後兩欄是自己加的：**現況？** 標「現況」或「期望，目前未實作」（先跑過程式確認），**測試** 填測試名稱。要接 P4 時改用 `templates/traceability-template.md`。
+Columns follow the CMU P3 workbook: ID | Interview evidence | Requirement | Acceptance Criteria. The last two columns are our own: **Status?** is "Current" or "Desired, not implemented yet" (run the code first to confirm), and **Test** holds the test name. When moving on to P4, switch to `templates/traceability-template.md`.
 
-Requirement 寫成 `Requires:`（precondition，沒有就省略）＋ `Effects:`（回傳值、special result、狀態變化），寫完跑一次 `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/requirements-playbook.md`〈規格寫法〉的檢查表。
+Write each Requirement as `Requires:` (the precondition; omit if none) + `Effects:` (return value, special result, state change). When done, run it through the checklist in the spec-writing section ("Requires / Effects") of [kit/playbooks/requirements-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/requirements-playbook.md).
 
-| ID | Interview evidence | Requirement | Acceptance Criteria | 現況？ | 測試 |
+| ID | Interview evidence | Requirement | Acceptance Criteria | Status? | Test |
 |---|---|---|---|---|---|
-| R1 | C-12、S-4 | Effects：回傳設定中最後一條符合的規則的 action；都不符合時回傳 `ask`（`evaluate` 函式層） | `{"bash": {"*": "allow", "rm *": "deny"}}`：`rm -rf /` → `deny`，`ls -la` → `allow` | 現況（已驗證） | <test name> |
+| R1 | C-12, S-4 | Effects: returns the action of the last matching rule in the config; returns `ask` when none match (`evaluate`, function level) | `{"bash": {"*": "allow", "rm *": "deny"}}`: `rm -rf /` → `deny`, `ls -la` → `allow` | Current (verified) | <test name> |
 | R2 | | | | | |
 
-## 6. 回顧（3 個問題，各寫 2～3 句）
+## 6. Retro (3 questions, 2–3 sentences each)
 
-1. 哪些問題問出了好東西？哪些問不出東西？為什麼？
-2. 下次腳本要改什麼？
-3. 哪些需求只來自一種人？這代表下次要找誰？
+1. Which questions got good material? Which got nothing? Why?
+2. What will you change in the script next time?
+3. Which requirements came from only one kind of person? Who does that mean you should talk to next time?

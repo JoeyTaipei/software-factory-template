@@ -7,9 +7,9 @@ Closes #
 
 <!-- Add a line "Spec change: none / stronger / weaker / incomparable" naming the `docs/spec.md` lines; weaker or incomparable lists the callers and tests rechecked. -->
 
-## 改了什麼（What changed）
+## What changed
 
-<!-- Each file and why. Which commits touch tests (test: commits only). Anything near a CLAUDE.md Must-never rule. -->
+<!-- Each file and why. Which commits touch tests (test: commits only). Anything near an AGENTS.md Must-never rule. -->
 
 ## Risk
 
@@ -17,6 +17,6 @@ Closes #
 
 <!-- Then: the one fact this change is safe because of, and how far it was proven: stated / line cited / walked through / run (command + output) / reproduced in the app. One-way door (hard to undo: a migration, a sent message, a public API) or two-way door (a revert undoes it). -->
 
-## 如何測試（跑了什麼？為什麼足以證明它是對的？）
+## Testing (what did you run? Why is that enough to prove it is right?)
 
 <!-- Pasted evidence: the tail of `bun run check`, other test output. No screenshots of real data, no secrets. -->

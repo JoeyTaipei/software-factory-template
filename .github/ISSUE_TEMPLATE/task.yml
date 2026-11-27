@@ -1,49 +1,49 @@
-name: 開發任務 (Backlog Task)
-description: 從 User Story 拆出來、一個人能從頭做到尾的工作
+name: Backlog Task
+description: A piece of work split from a User Story that one person can do from start to finish
 title: "[Task] "
 labels: ["task"]
-# Milestone（Sprint 1 / Sprint 2 / Stretch）和 Assignee 請在建立後從右側欄設定。
+# Set the Milestone (Sprint 1 / Sprint 2 / Stretch) and Assignee from the right sidebar after creating the issue.
 body:
   - type: input
     id: story
     attributes:
-      label: 來自哪個 User Story
+      label: Which User Story it comes from
       placeholder: "#12"
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: 要做什麼
+      label: What to do
     validations:
       required: true
   - type: input
     id: hours
     attributes:
-      label: 預估時數
+      label: Estimated hours
       placeholder: "6"
     validations:
       required: true
   - type: dropdown
     id: size
     attributes:
-      label: T-shirt 尺寸
-      options: [S（半天內）, M（1～2 天）, L（3～5 天）, XL（太大，請再拆）]
+      label: T-shirt size
+      options: ["S (under half a day)", "M (1-2 days)", "L (3-5 days)", "XL (too big, split it further)"]
     validations:
       required: true
   - type: input
     id: deps
     attributes:
-      label: 依賴（要等哪些 issue 先完成？沒有就寫「無」）
-      placeholder: "無"
+      label: Dependencies (which issues must finish first? If none, write "none")
+      placeholder: "none"
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: 驗收條件（怎麼知道做完了？要怎麼測？）
+      label: Acceptance criteria (how do you know it's done? How do you test it?)
       value: |
         - [ ]
-        - [ ] 有測試覆蓋這個功能
+        - [ ] Tests cover this feature
     validations:
       required: true

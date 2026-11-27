@@ -1,42 +1,42 @@
-# 工作約定（Working Agreement）
+# Working Agreement
 
-> 原作業中的「團隊契約」。一個人做時，這份是寫給「未來的自己」看的。最多 1 頁，只寫你真的會遵守的事。
+> The "team contract" from the original assignment. When you work alone, this is written for your future self. One page at most; write only what you will really follow.
 
-## 1. 時間投入
-- 每週投入：＿＿ 小時（原作業假設每人每週 8 小時）
-- 固定工作時段：＿＿（例：週二、週四 20:00–22:00）
-- 臨時有事時：＿＿（例：當週把 Todo 少拉一張卡）
+## 1. Time commitment
+- Hours per week: __ hours (the original assignment assumes 8 hours per person per week)
+- Fixed work slots: __ (e.g. Tue and Thu 20:00–22:00)
+- When something comes up: __ (e.g. pull one fewer card into Todo that week)
 
-## 2. 溝通與紀錄
-- 工作紀錄放在：GitHub Issues 和 Project 看板
-- 每次工作結束前：更新卡片狀態，並在 issue 留一句「做到哪、下一步」
-- （團隊版）用什麼工具溝通？多久內要回覆？
+## 2. Communication and records
+- Work records live in: GitHub Issues and the Project board
+- Before each work session ends: update the card status and leave one line on the issue: "where I got to, what's next"
+- (Team version) Which tool do you talk in? How fast must people reply?
 
-## 3. 固定檢查點
-- 每週一次，每次 15 分鐘：看看板 → 把卡從 Backlog 拉到 Todo → 調整預估時數
-- 每個 Sprint 結束：寫 Keep／Start／Stop 回顧（範本見下方）
+## 3. Fixed checkpoints
+- Once a week, 15 minutes each: look at the board → pull cards from Backlog into Todo → adjust the estimated hours
+- At the end of each Sprint: write a Keep / Start / Stop retro (template below)
 
-## 4. 分工與角色
-- 一次只做一張 In Progress 的卡（Claude Code 的任務 session 最多同時 2 個，各自一個 worktree，見 `agent-workflow-playbook.md` 第 6 節）
-- 每張卡：一個 branch → 一個 PR → `Closes #N`
-- （團隊版）誰負責主持會議、誰做紀錄、怎麼輪替？
+## 4. Roles and division of work
+- Work on only one In Progress card at a time (at most 2 Claude Code task sessions at once, each in its own worktree; see section 6 of `agent-workflow-playbook.md`)
+- Each card: one branch → one PR → `Closes #N`
+- (Team version) Who runs meetings, who takes notes, and how do the roles rotate?
 
-## 5. 卡住或落後時怎麼辦
-- 同一個問題卡超過 ＿＿ 小時：先寫下問題，再去查或發問
-- Sprint 只完成不到一半：縮小範圍，把部分卡移到 Stretch
-- （團隊版）有人貢獻太少時的處理步驟，以及何時找老師或主管介入
-
----
-
-簽名：＿＿＿＿　日期：＿＿＿＿
+## 5. What to do when stuck or behind
+- Stuck on the same problem for more than __ hours: write the problem down first, then look it up or ask
+- Less than half the Sprint done: cut scope and move some cards to Stretch
+- (Team version) Steps for when someone contributes too little, and when to bring in the instructor or a manager
 
 ---
 
-## Sprint 回顧範本（每個 Sprint 結束時複製一份）
+Signature: ____  Date: ____
 
-| | 內容 |
+---
+
+## Sprint retro template (copy one at the end of each Sprint)
+
+| | Notes |
 |---|---|
-| Keep（繼續做） | |
-| Start（開始做） | |
-| Stop（停止做） | |
-| 預估 vs 實際時數 | 預估 ＿ 小時／實際 ＿ 小時 |
+| Keep (keep doing) | |
+| Start (start doing) | |
+| Stop (stop doing) | |
+| Estimated vs actual hours | Estimated _ hours / actual _ hours |

@@ -5,8 +5,8 @@ description: Turn requirements into fast-check property-based tests and land the
 
 # Property-based testing (P4)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md`.
-Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `templates/property-test-template.ts`, `templates/traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement-change.yml`.
+Human version: [kit/playbooks/property-testing-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/property-testing-playbook.md).
+Templates in the Template repo (https://github.com/JoeyTaipei/software-factory-template): `templates/property-test-template.ts`, `templates/traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement-change.yml`.
 Previous step: requirements with acceptance criteria (`requirements-elicitation` skill, P3).
 
 Talk to the user in Traditional Chinese, plain language, one everyday analogy per new concept, minimal code in chat. Say explicitly whether a snippet goes into a file (📄), the terminal (💻), or the browser (🌐), and label expected output as output. Files you write (tests, traceability) stay technical.
@@ -37,7 +37,7 @@ Talk to the user in Traditional Chinese, plain language, one everyday analogy pe
    Add important counterexamples as fixed regression tests.
    If a counterexample is not explained within ~10 minutes, switch to the scientific method: write down hypothesis → prediction → observation, localize along the data flow, and diff a passing input against the failing one (delta debugging). Probes (logs, extra asserts) must have no side effects and must be gone from `git diff` before commit. Fix the cause; never mask the failure with `try`/`catch`.
 9. **Before pushing,** in the package directory: `bun typecheck` and `bun test <file>`. `bun test` does not type-check.
-10. **Land through CI.** PR with `Closes #N` and a `## 如何測試` section if the repo enforces it. Open the test job log and search for `.property.test`; every property name must appear. For each red check, compare with the latest run of the same workflow on `main`: red on `main` too = pre-existing; green on `main` = caused by this change.
+10. **Land through CI.** PR with `Closes #N` and a `## Testing` section if the repo enforces it. Open the test job log and search for `.property.test`; every property name must appear. For each red check, compare with the latest run of the same workflow on `main`: red on `main` too = pre-existing; green on `main` = caused by this change.
 11. Fill the Test column of the traceability table with `<file>` › `<test name>`.
 
 ## Hard rules

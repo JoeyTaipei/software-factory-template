@@ -1,5 +1,5 @@
-# 檢查每個 PR 的描述：Intent、Risk、「如何測試」三段都有寫。
-# 'Closes #N' 可省略（個人專案用 tasks/plan.md，不一定有 Issue），缺少時只提醒。
+# Checks each PR description: the Intent, Risk and "Testing" sections are all filled in.
+# 'Closes #N' is optional (solo projects use tasks/plan.md and may have no Issue); if it's missing, only a notice is shown.
 name: pr-check
 
 on:
@@ -13,24 +13,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: 檢查 PR 描述
+      - name: Check PR description
         env:
-          # 透過環境變數傳入，避免 PR 內容被當成指令執行。
+          # Passed in through an env var so the PR text is never run as a command.
           BODY: ${{ github.event.pull_request.body }}
         run: |
           fail=0
-          # 一段的內容：標題之後、下一個 ## 之前，去掉空行和單行的 <!-- 註解 -->。
+          # A section's content: after the heading, before the next ##, without blank lines and one-line <!-- comments -->.
           section() {
             awk -v h="$1" 'index($0, h) == 1 {f=1; next} /^## /{f=0} f' <<<"$BODY" \
               | grep -vE '^\s*$|^\s*<!--.*-->\s*$' || true
           }
-          for heading in "## Intent" "## Risk" "## 如何測試"; do
+          for heading in "## Intent" "## Risk" "## Testing"; do
             if [ -z "$(section "$heading")" ]; then
-              echo "::error::請填寫「$heading」段落"
+              echo "::error::Fill in the '$heading' section"
               fail=1
             fi
           done
           if ! grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) +#[0-9]+' <<<"$BODY"; then
-            echo "::notice::沒有 'Closes #<issue 編號>'：團隊專案請連結 Issue；個人專案請在 Intent 寫任務編號"
+            echo "::notice::No 'Closes #<issue number>': team projects should link the Issue; solo projects should name the task number in Intent"
           fi
           exit $fail

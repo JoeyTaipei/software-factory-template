@@ -5,8 +5,8 @@ description: "Use when the user wants to plan and run work on GitHub in a lightw
 
 # Team process (P2, solo version)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/team-process-playbook.md` (the "⚡ 快速版" section is the fast track).
-Source kit in `/mnt/c/Users/JoeyWu/projects/Template`:
+Human version: [kit/playbooks/team-process-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/team-process-playbook.md) (the "⚡ 快速版" (fast track) section).
+Source kit in the Template repo (https://github.com/JoeyTaipei/software-factory-template):
 - `.github/ISSUE_TEMPLATE/user-story.yml`, `task.yml` (P2). `requirement.yml` and `requirement-change.yml` belong to P3/P4; copy them only if the user also uses that process.
 - `.github/pull_request_template.md`, `.github/workflows/pr-check.yml`, `.github/workflows/setup-labels.yml`
 - `templates/WORKING_AGREEMENT.md` (working agreement + Sprint retro table)
@@ -21,15 +21,15 @@ Talk to the user in Traditional Chinese, in plain language, with one analogy per
 4. **Board (web UI).** New project → Board. In ⋯ → Workflows, turn on **Auto-add to project** for this repo. Add extra Status options (e.g. `User Stories`, `Backlog`) only if the user wants them.
 5. **Stories.** Write about 3 as "As a …, I want …, so that …" using `user-story.yml`. No purely cosmetic stories (e.g. changing a button color). Rank by Impact and Effort (high impact, low effort first) and give a one-line reason.
 6. **Tasks.** Split the top story into 1–3 tasks with `task.yml`: estimated hours, T-shirt size (split anything XL), dependencies, checkable acceptance criteria. Set Milestone `Sprint 1` and the assignee in the sidebar (issue forms can't set the milestone).
-7. **Per task:** branch named per the repo's own convention → small commits `type(scope): summary` → PR with `Closes #N` and a filled `## 如何測試（…）` section explaining why the tests are enough → CI green → merge.
+7. **Per task:** branch named per the repo's own convention → small commits `type(scope): summary` → PR with `Closes #N` and a filled `## Testing (…)` section explaining why the tests are enough → CI green → merge.
 8. **Sprint 1** = working implementation + PR + review against the PR review checklist below (solo: re-read the diff the next day and leave comments); merging is optional. **Sprint 2** = automated tests from the acceptance criteria, CI green on the branch, a `UserGuide.md` section (how to use and test the feature), merge, `main` stays green.
 9. **Retro** at the end of each sprint, in the repo-root `WORKING_AGREEMENT.md` table (copy it from `templates/` first if step 1 skipped it): planned vs actual hours (from commit/PR history), what was re-planned or dropped and why, at least 3 Keep/Start/Stop items each linked to a PR, commit or issue.
 
 ## Hard rules
 
 - **Forks: a PR may default to the upstream repo.** This happened in practice (an accidental PR went to the course repo). Always open PRs with `https://github.com/<owner>/<repo>/compare/<base>...<branch>`, and have the user confirm the base repository before clicking Create. Never open issues or PRs on an upstream course repo; if one is opened by mistake, close it with a short comment.
-- The PR that adds the templates won't be pre-filled with the new template (templates apply once they are in the default branch). Give the user the body to paste, with `Closes #N` and non-empty `## Intent`, `## Risk` and `## 如何測試` sections, or `pr-check` fails.
-- `pr-check` only checks the PR body: non-empty sections under `## Intent`, `## Risk` and a heading starting with `## 如何測試` (one-line `<!-- -->` comments don’t count). A missing `close/fix/resolve #N` keyword is only a notice, since solo projects track tasks in `tasks/plan.md`; team projects still link the Issue. It doesn't check code. Unrelated failing workflows (e.g. existing e2e tests) are not caused by template-only changes; say so instead of debugging them.
+- The PR that adds the templates won't be pre-filled with the new template (templates apply once they are in the default branch). Give the user the body to paste, with `Closes #N` and non-empty `## Intent`, `## Risk` and `## Testing` sections, or `pr-check` fails.
+- `pr-check` only checks the PR body: non-empty sections under `## Intent`, `## Risk` and a heading starting with `## Testing` (one-line `<!-- -->` comments don’t count). A missing `close/fix/resolve #N` keyword is only a notice, since solo projects track tasks in `tasks/plan.md`; team projects still link the Issue. It doesn't check code. Unrelated failing workflows (e.g. existing e2e tests) are not caused by template-only changes; say so instead of debugging them.
 - **Contract first at shared boundaries.** When two tasks meet at an external boundary (supplier/ERP API, DB repository, LLM provider, email), merge an interface plus a factory function (`makeX(): X`) first, then implement behind it; callers never `new` the concrete class. A fake implementation of the same interface backs the tests. Do this at such boundaries only, not for every class.
 - Never `git add .`; stage files by name.
 - If `gh` is not installed, give web-UI steps instead of `gh` commands. If the user's local terminal has no GitHub credentials, push from the VS Code terminal.
@@ -57,7 +57,7 @@ Reviewer comments on each item that applies; the author fixes or replies before 
 
 ## Verified (2026-11-16 to 2026-11-17)
 
-- `pr-check` ran on GitHub: failed when `## 如何測試` was empty, passed on a filled PR body.
+- `pr-check` ran on GitHub: failed when `## Testing` was empty, passed on a filled PR body.
 - The compare URL opened the PR in the fork, and the new PR template was not used until merged.
 - `cp` from `/mnt/c` → git mode `100755`; `install -m 644` → `100644`.
 - `gh label create --force` updates an existing label (cli.github.com manual).
@@ -70,7 +70,7 @@ Reviewer comments on each item that applies; the author fixes or replies before 
 
 ## Done when
 
-The templates are on the default branch, labels and milestones exist, every task has acceptance criteria and a milestone, every PR has `Closes #N`, a filled "如何測試" section with `pr-check` green, and review comments against the checklist, `main` is green, and each Sprint has a retro with at least 3 Keep/Start/Stop items.
+The templates are on the default branch, labels and milestones exist, every task has acceptance criteria and a milestone, every PR has `Closes #N`, a filled "Testing" section with `pr-check` green, and review comments against the checklist, `main` is green, and each Sprint has a retro with at least 3 Keep/Start/Stop items.
 
 ## References
 

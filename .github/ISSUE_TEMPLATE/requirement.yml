@@ -1,57 +1,57 @@
-name: 需求 (Requirement)
-description: 從訪談得到、可以用測試檢查的一條需求（選用：一般把需求集中在 templates/traceability-template.md，想在看板上追蹤單條需求時才用）
+name: Requirement
+description: "One requirement from the interviews that a test can check (optional: requirements normally live together in templates/traceability-template.md; use this only when you want to track a single requirement on the board)"
 title: "[Req] "
 labels: ["requirement"]
 body:
   - type: input
     id: evidence
     attributes:
-      label: 訪談證據（筆記編號）
+      label: Interview evidence (note IDs)
       placeholder: "C-12, S-4"
     validations:
       required: true
   - type: dropdown
     id: kind
     attributes:
-      label: Property 種類（來自哪種訪談問題）
-      options: [Invariant（絕不能發生）, Model / Oracle（怎麼知道錯了）, Metamorphic（輸入稍微變）, Round-trip（做了再復原）, 其他, 待定]
+      label: Property kind (which kind of interview question it came from)
+      options: ["Invariant (must never happen)", "Model / Oracle (how you know it's wrong)", "Metamorphic (input changes slightly)", "Round-trip (do it, then undo it)", "Other", "TBD"]
     validations:
       required: true
   - type: textarea
     id: requirement
     attributes:
-      label: 需求（換一個人來看，能毫無爭議地判斷有沒有做到）
-      placeholder: 一個指令符合多條規則時，設定中最後一條符合的規則決定結果
+      label: Requirement (someone else can tell, without dispute, whether it is met)
+      placeholder: When a command matches several rules, the last matching rule in the config decides the result
     validations:
       required: true
   - type: dropdown
     id: status
     attributes:
-      label: 現況（先跑過程式確認）
-      options: [現況：程式已經這樣運作（已驗證）, 期望：目前未實作, 未驗證]
+      label: Status (run the code first to confirm)
+      options: ["Current: the code already works this way (verified)", "Desired: not implemented yet", "Not verified"]
     validations:
       required: true
   - type: dropdown
     id: layer
     attributes:
-      label: 適用層級（同一句需求在不同層結果可能不同）
-      options: [函式層（單一函式）, App 層（含預設設定、整個流程）]
+      label: Level it applies to (the same sentence can give different results at different levels)
+      options: ["Function level (one function)", "App level (including default config and the whole flow)"]
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: 驗收條件（具體輸入 → 預期結果）
+      label: Acceptance criteria (concrete input → expected result)
       value: |
-        - [ ] 給定：
-        - [ ] 當：
-        - [ ] 預期：
+        - [ ] Given:
+        - [ ] When:
+        - [ ] Then:
     validations:
       required: true
   - type: input
     id: test
     attributes:
-      label: 對應的測試（檔案或測試名稱；還沒寫就寫「待補」）
+      label: Matching test (file or test name; if not written yet, write "TODO")
       placeholder: "src/permission/evaluate.test.ts"
     validations:
       required: true

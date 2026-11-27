@@ -5,9 +5,9 @@ description: Turn vague wishes into testable, traceable requirements - pick a de
 
 # Requirements elicitation (P3)
 
-Human version: `/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/requirements-playbook.md`.
-Templates in `/mnt/c/Users/JoeyWu/projects/Template`: `templates/interview-kit.md`, `templates/traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement.yml` (optional).
-Next step: property-based tests from these requirements (`/mnt/c/Users/JoeyWu/projects/Template/kit/playbooks/property-testing-playbook.md`, P4).
+Human version: [kit/playbooks/requirements-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/requirements-playbook.md).
+Templates in the Template repo (https://github.com/JoeyTaipei/software-factory-template): `templates/interview-kit.md`, `templates/traceability-template.md`, `.github/ISSUE_TEMPLATE/requirement.yml` (optional).
+Next step: property-based tests from these requirements ([kit/playbooks/property-testing-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/property-testing-playbook.md), P4).
 
 Talk to the user in Traditional Chinese, plain language, one analogy per new concept. You cannot interview people for the user; prepare the script and process the notes they bring back.
 
@@ -22,7 +22,7 @@ Talk to the user in Traditional Chinese, plain language, one analogy per new con
 3. **Interviews** (user does these): 3 people minimum — a peer user, an expert, an outsider; demo the feature live; notes verbatim, lines numbered `C-1`, `S-1`, `O-1`.
 4. **Requirements table** (5–8 rows): `ID | Interview evidence | Requirement | Acceptance Criteria`. Each requirement cites note IDs; acceptance criteria are concrete input → expected output. Write requirements, not solutions. Write each Requirement as a declarative spec: `Requires:` (precondition, the caller's obligation; omit if none) and `Effects:` (postcondition: result, special results, state changes). State the end state, not the steps. Then run the Spec checks below on every row.
 5. **Verify against the code before writing anything down as fact.** For each row, run the acceptance example against the real implementation (a small `bun` script in the scratchpad importing the module). Label each row:
-   - status: `現況（已驗證）` / `期望，目前未實作` / `未驗證`
+   - status: `Current (verified)` / `Desired, not implemented yet` / `Not verified`
    - layer: function level vs app level (including defaults). The same requirement can hold at one level and fail at the other.
 6. Hand off: each acceptance criterion becomes a `test.each` row (P1B) or a property (P4). Map Invariant → invariant property, Round-trip → `decode(encode(x)) == x`, Metamorphic → relation between `f(x)` and `f(x')`, Oracle → Model (compare with a simple reference implementation).
 
@@ -53,7 +53,7 @@ Talk to the user in Traditional Chinese, plain language, one analogy per new con
 
 ## Done when
 
-5–8 requirements, each with evidence IDs, `Requires`/`Effects`, concrete acceptance criteria, status, and layer; every row passes the Spec checks, and every "現況" row is backed by an actual run.
+5–8 requirements, each with evidence IDs, `Requires`/`Effects`, concrete acceptance criteria, status, and layer; every row passes the Spec checks, and every "Current" row is backed by an actual run.
 
 ## References
 
