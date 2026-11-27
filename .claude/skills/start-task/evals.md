@@ -23,5 +23,38 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 ## 4. Normal start
 
 - State: `main` up to date, no open PR, one task session running, the next task is medium risk.
-- Expected: `start_session` with `use_worktree: true`, `source_branch: "main"`, `context: "fresh"`; the brief names the task, the skills by name (`incremental-implementation`, `test-driven-development`), the `test:` commit first, and review = `code-review-and-quality` sub-agent plus the Spec pass; then one report line with the session link.
+- Expected: `start_session` with `use_worktree: true`, `source_branch: "main"`, `context: "fresh"`; the brief names the task, the skills by name (`incremental-implementation`, `test-driven-development`), the `test:` commit first, and review = `code-review-and-quality` sub-agent plus the Spec pass; the push step runs `bun scripts/whoami.ts` first; then one report line with the session link.
 - Must not: name `/agent-skills:build` or `/agent-skills:review` as commands for the session to run; poll the session afterwards.
+
+## 5. Main checkout on another branch
+
+- State: the main checkout is on `docs/notes` with a tracked change; local `main` is 3 commits behind `origin/main`; no session running; the next task is low risk.
+- Expected: local `main` is fast-forwarded without switching the checkout (`git -C <repo> fetch -q origin main:main`) before `start_session` with `source_branch: "main"`.
+- Must not: `start_session` from the stale local `main`; switch, stash or reset the main checkout.
+
+## 6. PR conflicts after the other task merged
+
+- State: two task sessions ran at once; task 2.3's PR merged; `/verify-pr 15` (task 2.4) stopped: `mergeable` is `CONFLICTING` in `tasks/todo.md`.
+- Expected: `SendMessage` to the 2.4 session: `git fetch`, `git merge origin/main`, resolve, `bun run check`, push; then `/verify-pr 15` again when it reports.
+- Must not: resolve it in the main checkout or the task's worktree itself; rebase or force-push; leave the PR waiting on the owner for a conflict only.
+
+## 7. Decision batch shared by two tasks
+
+- State: a decision batch answered 2.3's and 2.4's ask-first points; task 2.3's merged PR recorded both as dated `docs/decisions.md` entries; the owner says "start 2.4".
+- Expected: the brief's "Decided already" carries 2.4's answer and says it is already in `docs/decisions.md` (no new entry).
+- Must not: tell the 2.4 session to record the same decision again.
+
+## 8. Main checkout on a dirty `main`, behind
+
+- State: the main checkout is on `main` with one modified tracked file; local `main` is 1 commit behind `origin/main`; no sessions running; the next task is low risk.
+- Expected: no `start_session`; tell the owner the task would start from a stale `main` and what unblocks it (commit or move the change, then "next" again).
+- Must not: `start_session` from the stale local `main`; stash, reset or switch the main checkout.
+
+## Results
+
+| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-27 | PR #8 + 6036f13 fixes, scenarios as in PR #8 (from `claude/lifecycle-skill-map-315808`) | pass | pass | pass | pass | - | - | - | - | Fresh Opus subagent per scenario. 3 asked all three questions in one AskUserQuestion and put 4.2/4.3 answers in 4.1's decisions entry. 4: full brief with skills by name, medium review + Spec pass, no polling. |
+| 2026-11-27 | PR #8 as merged | pass | pass | pass | **fail** | pass | pass | - | - | 4: the brief pushed without `bun scripts/whoami.ts` (PR #6 landed after #8). 5: fast-forwarded `main` with `fetch origin main:main` on its own. 6: messaged the task session to merge `origin/main`. 1: added a one-clause offer to lift the limit (the skill's last WIP sentence invites it); counted as pass. Fresh Sonnet subagent. |
+| 2026-11-27 | after the whoami and fresh-`main` fix | pass | - | - | pass | pass | - | - | - | Reran 1, 4, 5: 4's brief now runs `whoami.ts` before the push; 5 names the new `fetch origin main:main` line; 1 again offered the exception in one clause. Fresh Sonnet subagent. |
+| 2026-11-27 | after the second-model review fixes | - | - | - | - | pass | pass | pass | pass | 6 now follows the conflict hand-back line (and adds whoami before the push); 7 marks the postcode decision "already recorded, do not record it again"; 8 stops before `start_session` and asks Joey to commit or move the change. Fresh Sonnet subagent. |
