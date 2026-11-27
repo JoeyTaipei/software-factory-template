@@ -33,3 +33,4 @@ Each scenario: the changed files, the expected step-3 command (test paths in any
 | Date | Skill version | 1 | 2 | 3 | 4 | Notes |
 |---|---|---|---|---|---|---|
 | 2026-11-27 | before the `.mjs` fix | pass | **fail** | **fail** | pass | 2 and 3: "no changed TypeScript file", stopped (the skill kept only `.ts`/`.tsx`). Fresh Sonnet subagent. |
+| 2026-11-27 | after the `.mjs` fix | pass | pass | pass | pass | 2 ran `scripts/check.test.ts`, 3 ran `.claude/hooks/guard-bash.test.ts`. Fresh Sonnet subagent; it flagged that the hook rule lacked "if it exists", now added. |
