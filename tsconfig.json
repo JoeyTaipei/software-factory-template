@@ -14,5 +14,5 @@
     "checkJs": true,
     "skipLibCheck": true
   },
-  "include": ["src", "scripts", ".claude/hooks"]
+  "include": ["src", "scripts", ".claude/hooks", "e2e", "playwright.config.ts"]
 }

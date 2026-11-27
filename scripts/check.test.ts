@@ -1,5 +1,22 @@
 import { expect, spyOn, test } from "bun:test"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import { classify, repoDataViolations, runChecks, steps } from "./check"
+
+const root = path.resolve(import.meta.dir, "..")
+const repoDataScript = path.join(root, "scripts", "repo-data.mjs")
+// The pre-commit hook prefers node (fast); fall back to this bun so the test still runs without node.
+const node = Bun.which("node") ?? process.execPath
+
+function runRepoData(cwd: string) {
+  const proc = Bun.spawnSync([node, repoDataScript], { cwd, stdout: "pipe", stderr: "pipe" })
+  return { code: proc.exitCode, stdout: proc.stdout.toString() }
+}
+
+function git(cwd: string, ...args: string[]) {
+  expect(Bun.spawnSync(["git", ...args], { cwd }).exitCode).toBe(0)
+}
 
 test.each([
   [".env", "secret file"],
@@ -41,4 +58,31 @@ test("stops at the first failing step and says which", () => {
   expect(runChecks([step("a", true)])).toBe(0)
   expect(log.mock.calls.at(-1)).toEqual(["check: all passed"])
   log.mockRestore()
+})
+
+test("covers: repo-data.mjs passes on this repo under node", () => {
+  const { code, stdout } = runRepoData(root)
+  expect(stdout.trim()).toBe("repo-data: ok")
+  expect(code).toBe(0)
+})
+
+test("covers: repo-data.mjs fails when a secret file is staged", () => {
+  const repo = mkdtempSync(path.join(os.tmpdir(), "repo-data-"))
+  try {
+    git(repo, "init", "-q")
+    writeFileSync(path.join(repo, ".env"), "PORT=1\n")
+    writeFileSync(path.join(repo, "ok.ts"), "export {}\n")
+    git(repo, "add", "-f", ".env", "ok.ts")
+    const { code, stdout } = runRepoData(repo)
+    expect(stdout.trim()).toBe("repo-data: .env: secret file (.env)")
+    expect(code).toBe(1)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test("covers: the husky pre-commit hook runs repo-data.mjs", () => {
+  const hook = readFileSync(path.join(root, ".husky", "pre-commit"), "utf8")
+  expect(hook).toContain("node scripts/repo-data.mjs")
+  expect(hook).toContain("bun scripts/repo-data.mjs")
 })

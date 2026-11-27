@@ -25,6 +25,7 @@ const EXPECTED: [glob: string, example: string][] = [
   ["tsconfig.json", "tsconfig.json"],
   ["bunfig.toml", "bunfig.toml"],
   ["stryker.config.json", "stryker.config.json"],
+  ["playwright.config.ts", "playwright.config.ts"],
 ]
 
 test.each(EXPECTED)("covers: %s is protected (%s)", (_glob, example) => {

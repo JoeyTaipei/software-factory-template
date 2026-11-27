@@ -19,6 +19,7 @@ test.each([
   ["bunfig.toml", "high"],
   ["stryker.config.json", "high"],
   [".husky/pre-commit", "high"],
+  ["playwright.config.ts", "high"],
   ["src/server.ts", "medium"],
   ["scripts/check-versions.ts", "medium"],
   ["package.json", "medium"],

@@ -36,6 +36,8 @@ jobs:
       - run: bun run check:versions
       - run: bun install --frozen-lockfile
       - run: bun run check
+      # e2e over a real port (playwright.config.ts starts the server); request-only tests need no browser.
+      - run: bun run test:e2e
 
       # Secret scan of the commits. A repo owned by an organization needs a
       # GITLEAKS_LICENSE secret (free from gitleaks.io); a user-owned repo doesn't.

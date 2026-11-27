@@ -16,7 +16,8 @@
     { "glob": ".oxlintrc.json", "why": "the check's lint rules" },
     { "glob": "tsconfig.json", "why": "the check's type rules" },
     { "glob": "bunfig.toml", "why": "the check's test and install rules" },
-    { "glob": "stryker.config.json", "why": "the mutation-score gate" }
+    { "glob": "stryker.config.json", "why": "the mutation-score gate" },
+    { "glob": "playwright.config.ts", "why": "the e2e gate" }
   ],
   "medium": [
     { "glob": "src/**", "why": "product code" },
@@ -40,7 +41,8 @@
     ".oxlintrc.json",
     "tsconfig.json",
     "bunfig.toml",
-    "stryker.config.json"
+    "stryker.config.json",
+    "playwright.config.ts"
   ],
   "largePr": 400
 }
