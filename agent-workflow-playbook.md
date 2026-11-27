@@ -1,7 +1,7 @@
 # Agent workflow playbook (reusable)
 
 > 📖 **Why it is designed this way** (who each file is for, with diagrams): [kit/agent-kit-explained.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/agent-kit-explained.md).
-> 🤖 **Claude Code version**: `.claude/skills/verify-pr/`, `.claude/skills/quick-check/`, `.claude/agents/pr-reviewer.md`, `scripts/risk.ts`. This file is the full explanation for people to read.
+> 🤖 **Claude Code version**: `.claude/skills/verify-pr/`, `.claude/skills/quick-check/`, `.claude/skills/start-task/`, `.claude/skills/handover/`, `.claude/skills/cleanup-worktrees/`, `.claude/agents/pr-reviewer.md`, `scripts/risk.ts`. This file is the full explanation for people to read.
 
 > Drawn from the process actually run on the PO Agent project (October–November 2026), and from the Stanford CS146S "Software Factory" lecture (Lauren Tan's three talks). Everything about the client and its website has been removed; only practices that apply to any new project remain.
 > Precedence: the project's `AGENTS.md` (with `CLAUDE.md`) and `docs/decisions.md` always win over this playbook.
@@ -68,11 +68,52 @@ Changing hooks, settings or CI is rung 1 or 2, but those files are the owner's t
 - A hook acts only when it is "run under the hook's file name", not via `import.meta.main`: Node 22 doesn't have it, which would make the hook do nothing (fail open). The hook tests run the exact command in `settings.json`, so both the node and the bun paths are tested.
 - A change to `.claude/settings.json` takes effect **immediately** in running sessions. Creating it on a machine with neither node nor bun locks you out (it happened on 2026-11-20 while building this Template).
 
+### Agent identity: its own GitHub account, not the owner's
+
+Without it, the agent runs `gh` and `git push` with the owner's token: GitHub records every PR, comment and merge as the owner, an admin who can bypass branch rules, so only `guard-bash.mjs` (text matching) stops `gh pr merge --admin`, and nobody can tell afterwards who did what. Give agents their own lower-permission identity (Qodo works this way: the bot acts as itself with less permission, and guarded paths always need a human).
+
+**Recommended: a machine user** (decided 2026-11-27): a second GitHub account (e.g. `<owner>-bot`; GitHub allows one free machine account per person) added to each repo as a collaborator with write access, never Maintain or Admin. Agent sessions use it through their own `gh` config folder; the owner's terminal keeps the owner's account. `bun scripts/whoami.ts` checks it (step 6).
+
+| | Machine user (recommended) | GitHub App (upgrade path) |
+|---|---|---|
+| Secret | One token in the agent's own `gh` config file, 90-day expiry | An App private key; tokens last 1 hour, minted per session by a script |
+| Cost | Free on personal repos; one paid seat in a Team org | No seat |
+| Audit trail | Everything shows as `<owner>-bot` | Everything shows as `<app>[bot]` |
+| Setup on Windows | One `gh auth login` into the agent's `gh` config | A token-minting script, the key kept where the agent can't read it, re-mint when a session outlives the hour |
+| Choose when | Solo, a few repos | An org with many repos or paid seats |
+
+**Setup (the owner, by hand; an agent never creates accounts or tokens):**
+
+1. Create the account with its own email; turn on 2FA.
+2. Each repo: Settings → Collaborators → Add people → the bot. On a personal account's repo there is no role to pick: every collaborator gets write access (GitHub reports `WRITE`). In an org, pick **Write**. Accept the invitation signed in as the bot.
+3. Signed in as the bot: Settings → Developer settings → Personal access tokens → **Tokens (classic)** → scopes `repo` and `read:org` (what `gh` needs), expiry 90 days. Leave out `workflow` (then the bot can't push changes to `.github/workflows/`; if `main` changed a workflow and the bot's branch merges `main`, GitHub refuses that push too: start the branch again from `main`, or the owner finishes it), `admin:*` and `delete_repo`. The Write role is the real limit: the account reaches only repos it was invited to. A fine-grained token is tighter, but GitHub's docs list collaborator access to another user's repo as a gap; use one if the repo shows up in its repository list.
+4. Give agent sessions their own `gh` config, with the token in that folder's file, **not** the Windows credential store: `gh` keeps one active-token entry per host in the credential store, shared by every config folder, so a bot login there would turn the owner's terminal into the bot (and a later owner login would turn agents into the owner). PowerShell, once, with the bot's token on the clipboard (`--with-token` also skips the "authenticate Git" prompt, which would edit the owner's git config):
+   `$env:GH_CONFIG_DIR = "$HOME\.config\gh-agent"; Get-Clipboard | gh auth login --hostname github.com --with-token --insecure-storage; gh auth status; Remove-Item Env:GH_CONFIG_DIR`
+   Then, in the same terminal, `gh api user --jq .login` must still print the owner; if not, `gh auth switch --user <owner>`. The file holds only the bot's token, which can do no more than the agent may anyway; keep it out of transcripts with `"permissions": {"deny": ["Read(~/.config/gh-agent/**)"]}` in the same user-level settings as step 5.
+5. Point every agent session at it: in the user-level `~/.claude/settings.json` (all projects on this machine; not the repo's file, since the path is per machine) add
+   ```json
+   "env": {
+     "GH_CONFIG_DIR": "C:\\Users\\<you>\\.config\\gh-agent",
+     "GIT_CONFIG_COUNT": "4",
+     "GIT_CONFIG_KEY_0": "credential.helper", "GIT_CONFIG_VALUE_0": "",
+     "GIT_CONFIG_KEY_1": "credential.helper", "GIT_CONFIG_VALUE_1": "!gh auth git-credential",
+     "GIT_CONFIG_KEY_2": "user.name", "GIT_CONFIG_VALUE_2": "<owner>-bot",
+     "GIT_CONFIG_KEY_3": "user.email", "GIT_CONFIG_VALUE_3": "<bot id>+<owner>-bot@users.noreply.github.com"
+   }
+   ```
+   The `GIT_CONFIG_*` pairs act like `git -c` on every git command the agent runs: the empty helper drops the owner's stored credential, `gh` supplies the bot's for `git push`, and commits are authored by the bot (the Claude trailer stays). Nothing in git config changes. It applies to every agent session on this machine, on purpose: agents push only to GitHub repos the bot was invited to (any other remote fails), and commit as the bot in every project.
+6. Check it in a new agent session: `bun scripts/whoami.ts` must print two `whoami: ok` lines (`gh runs as <owner>-bot with WRITE`, and git's helper `!gh auth git-credential` with the bot as author). It fails (exit 1) in an agent session whenever `gh` has Admin or Maintain on the repo or can't read its permission, git would push with another credential helper, or commits would be authored by anyone but the `gh` login. It runs only when called: at the start of a session that will push, and before a merge. Then pass `--agent=<owner>-bot` to `scripts/metrics.ts` (section 10).
+7. Repo rules, so the bot can't bypass: Settings → Rules → Rulesets → New branch ruleset, target the default branch, enforcement Active, **bypass list: Repository admin only** (the owner, never the bot); rules: Restrict deletions, Block force pushes, Require a pull request before merging, Require status checks `check` and `protected-paths`. A PR touching a protected path fails `protected-paths`, so the bot can't merge it and only the owner can (bypass). Since PRs now come from the bot, the owner can also approve them (GitHub never lets you approve your own PR).
+
+**Plan limit, plainly:** rulesets and branch protection on a **private** repo need **GitHub Pro** (personal account) or **Team** (org); GitHub Free has them only on public repos. On Free + private, an account with Write can push to `main` and merge any PR, so for the bot only `.claude/settings.json` deny rules and `guard-bash.mjs` stand in the way. Steps 1-6 still pay (audit trail, no admin token in agent hands); step 7 needs the upgrade.
+
+**What this does not stop:** the owner's own credentials stay on the same Windows account (credential store, the default `gh` config). The separate config stops mistakes and keeps the record honest; it is not a wall against an agent that goes looking. A hard boundary means running agents where the owner's credentials don't exist (a dev container or another OS user).
+
 ## 5. Where tasks come from: solo vs team projects
 
 | | Solo | Team |
 |---|---|---|
-| Task list | `tasks/plan.md` (each task's files and acceptance criteria) + `tasks/todo.md` (checklist) | GitHub Issues + Project board (see [kit/playbooks/team-process-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/team-process-playbook.md)) |
+| Task list | `tasks/plan.md` (from `templates/plan.md`: each task's files and acceptance criteria) + `tasks/todo.md` (checklist) | GitHub Issues + Project board (see [kit/playbooks/team-process-playbook.md](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/team-process-playbook.md)) |
 | PR link | The PR's Intent names the task number; `Closes #N` is optional | The PR says `Closes #N` |
 | What `/verify-pr`'s scope check compares against | The Files in `tasks/plan.md` | The Issue's acceptance criteria |
 
@@ -85,6 +126,24 @@ Changing hooks, settings or CI is rung 1 or 2, but those files are the owner's t
 ## 7. Build loop (every task runs this)
 
 You talk to one conversation only (the advisor). It opens task sessions, relays your answers, runs `/verify-pr`, and records what is waiting on your decision. You don't need to read every tool call in a task session, only its report and its PR.
+
+**Lifecycle map: which skill when, who runs it, what it leaves.** "Owner types" = an agent-skills slash command, which only a human can run (0.6.14+, step 4); a model runs the same step by the skill name in brackets. Details live in the linked steps, not here.
+
+| Stage | Skill or command | Who runs it | What it leaves |
+|---|---|---|---|
+| Idea | `/grilling`, or `agent-skills:interview-me` / `/requirements-elicitation` | Owner and advisor | Open questions answered; dated `docs/decisions.md` entries |
+| Spec | `/agent-skills:spec` (`spec-driven-development`) | Owner types | A `docs/spec.md` slice (from `templates/SPEC.md`) |
+| Plan | `/agent-skills:plan` (`planning-and-task-breakdown`), then `agent-skills:doubt-driven-development` on the plan in a fresh context | Owner types the plan; advisor runs the doubt review | `tasks/plan.md` (from `templates/plan.md`) + `tasks/todo.md`; the owner's approval freezes it |
+| Decision batch | AskUserQuestion, up to four questions (step 0) | Advisor | Answers in `docs/decisions.md`, carried in each brief |
+| Task start | `/start-task <N>` (step 1, section 6 WIP limit) | Advisor, when the owner says "start N" or "next" | A linked task session in its own worktree, on a branch from up-to-date `main` |
+| Build | `incremental-implementation` + `test-driven-development` by name; `/quick-check` while coding (steps 2-4) | Task session | A `test:` commit, then `feat:`/`fix:`; `bun run check` passing |
+| Review | By risk (step 6): low none; medium `code-review-and-quality` + Spec pass; high `pr-reviewer` second model ([appendix](#appendix-second-model-reviewer-high-risk-prs)) | Medium: task session; high: advisor launches `pr-reviewer`, task session triages | Must-fix triage table in the PR |
+| Verify and merge | `/verify-pr <n>` (step 7) | Advisor | A pinned merge commit, or a report to the owner (Important, red CI, protected paths) |
+| Ship / release | `/agent-skills:ship` (`shipping-and-launch`) go/no-go, then the release summary ([production playbook](https://github.com/JoeyTaipei/software-factory-template/blob/main/kit/playbooks/production-playbook.md), before moving the `production` tag) | Owner types ship and moves the tag; advisor drafts the summary | Go/no-go checklist, release summary, the old SHA for rollback |
+| Ops / handover | `/handover` ([when to clear context](#when-to-clear-context)) | Owner types it (model invocation is off) | A paste-ready block (at most 20 lines) for a fresh advisor chat |
+| Close-out | `/cleanup-worktrees`; once per phase, the [checklist](#9-checklist) items | Advisor (report mode runs inside `/start-task`); removal only on the owner's yes | Merged worktrees and local branches removed |
+
+**The build loop, step by step:**
 
 0. **Decision batch (at the start of each phase or week)**: waiting for your answers is the slowest part of the whole flow, so the advisor first asks all the "ask the owner" points for the next few tasks at once (one AskUserQuestion, at most four questions, each with a recommendation), writes them into `docs/decisions.md`, then starts work. Each task's brief carries the **already decided** answers, so the session doesn't need to stop and ask. Ask only when a choice nobody foresaw really comes up; that is the exception.
 1. **Start**: the advisor opens a task session from the latest `main`, **in its own worktree**. One task per session; small fixes to the same set of files can be combined, unrelated work can't. The brief names the one session that owns the task (its id): only that session commits and opens the PR for it. While coding, run `/quick-check` (seconds, only the changed files; not the gate).
@@ -130,7 +189,7 @@ You talk to one conversation only (the advisor). It opens task sessions, relays 
 
 - **Clear**: after each task's PR is open; after reading real data; before a doubt review (it needs a context that didn't write this design).
 - **Don't clear**: in the middle of a task, while waiting for tests to confirm.
-- **Start a new advisor conversation**: when a big goal is done; when the conversation has been compacted once or is more than a day old; or when it starts asking again about decided things or mixes up PR numbers. Before switching, ask it to write a handover (merged, in progress, next task, waiting on your decision) and paste it into the new conversation. The old advisor then messages every task session it started the new advisor's id, so their reports go to one place, and is archived; it merges nothing after the handover.
+- **Start a new advisor conversation**: when a big goal is done; when the conversation has been compacted once or is more than a day old; or when it starts asking again about decided things or mixes up PR numbers. Before switching, type `/handover` (merged, in progress, next task, waiting on your decision) and paste its block into the new conversation. The old advisor then messages every task session it started the new advisor's id, so their reports go to one place, and is archived; it merges nothing after the handover.
 
 ## 8. How deep review goes
 
@@ -163,6 +222,7 @@ Use each item at the matching step:
 - [ ] **Types**: `tsc --noEmit` with strict on; `@ts-ignore`/`@ts-expect-error` always needs a reason; new code starts strict.
 - [ ] **Parallel PRs that change the same doc** (`docs/decisions.md`, this playbook): merge one at a time; each later one merges `main` first and is verified again.
 - [ ] **After every Claude Code update**: run one command that should be denied and one that should be allowed, to confirm the permissions still work as configured.
+- [ ] **On a new machine, or after renewing the agent's token**: run `bun scripts/whoami.ts` in an agent session; it must say `ok` and name the agent account with Write (section 4, Agent identity).
 - [ ] **Where parallel PRs often conflict**: an "updated <date>" line at the top of each file, and the spec's version-number line. Don't add such lines; leave history to git and `docs/decisions.md`. A PR never bumps a shared version or changelog number itself; the number is assigned when it merges. (PO Agent: three parallel PRs all took SPEC v1.83, and every docs PR conflicted on a status line at the top of `docs/decisions.md`.)
 
 ## 10. Measuring the factory: weekly factory metrics
@@ -180,6 +240,7 @@ Use each item at the matching step:
 - **Watch the trend, not a single week**. If touches/PR doesn't go down, corrections are still stuck at the text layer and haven't become checks (section 3).
 - **Lines of code and tokens are deliberately not counted**: they reward volume, not how smoothly the process runs.
 - The definition of "human touch" rests on two facts: agents never comment on or review PRs (`/verify-pr` is read-only), and every agent commit carries Claude's co-author line. A commit made when you merge `main` into a branch by hand also counts as one human touch, on purpose.
+- Once agents act as their own account (section 4, Agent identity), add `--agent=<owner>-bot` (`bun scripts/metrics.ts 4 --agent=<owner>-bot`): its comments, reviews and commits then never count as human touches, whatever they say.
 - Run it once a week and paste the table into the retro (the Sprint retro template in `WORKING_AGREEMENT.md`; optional, template in `templates/WORKING_AGREEMENT.md`). The script calls `gh` once per PR; for PO Agent, 115 PRs over 4 weeks took about 2.5 minutes, so run it in the background.
 - To automate it: a weekly GitHub Actions `schedule` that runs it and opens an issue. Remember that `schedule` is only best-effort (production playbook stage 11); missing a week doesn't matter.
 
