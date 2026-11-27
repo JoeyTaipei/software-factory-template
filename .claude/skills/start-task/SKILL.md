@@ -23,7 +23,7 @@ git -C <repo> log --oneline -1 origin/main
 ```
 
 - If the previous task's PR is still open and this task builds on it, say so in one line and stop.
-- If the main checkout is on `main` with no tracked changes, `git -C <repo> pull -q`. Never switch a branch another session is using.
+- If the main checkout is on `main` with no tracked changes, `git -C <repo> pull -q`; otherwise fast-forward local `main` without switching: `git -C <repo> fetch -q origin main:main` (step 3 cuts the worktree from the local `main` branch). If either fails, stop and say why. Never switch a branch another session is using.
 - **WIP limit: at most 2 coding task sessions at once** (playbook section 6; advisor and read-only sessions don't count). Count task sessions that are working or waiting on a task branch with no merged PR: linked sessions (`list_sessions` with `linked: true`) plus any session named under "In flight" in the handover this chat started from (a previous advisor's sessions aren't linked to this chat). At 2, don't start: say in one line which two are open and that the next starts when one merges. The owner can lift it for one start by saying so.
 - Run `/cleanup-worktrees report`. Under 5 candidates: mention the count in the step 4 report line. 5 or more: run `/cleanup-worktrees` (it asks the owner once) before step 2.
 
@@ -38,7 +38,7 @@ git -C <repo> log --oneline -1 origin/main
 
 ## 3. Start the session
 
-`start_session` with `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `source_branch: "main"`, `branch_name: "<phase>-<N>-<slug>"` (e.g. `p2-2.4-address`), a short `name` (`task-2-4`). Write a bold title line and one sentence just before the call.
+`start_session` with `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`, `source_branch: "main"`, `branch_name: "<phase>-<N>-<slug>"` (e.g. `p2-2.4-address`; the app adds its branch prefix and a suffix), a short `name` (`task-2-4`). Write a bold title line and one sentence just before the call.
 
 **Brief (`prompt`)**, filled in for the task:
 
@@ -60,7 +60,7 @@ Workflow (agent-workflow-playbook.md, build loop):
 2. Code until `bun run check` prints "check: all passed", the task's tests pass and `git diff <test commit>..HEAD -- <test paths>` is empty. Commit as feat: (fix: for a bug). A behaviour change or a loosened control adds a dated docs/decisions.md entry plus the docs/spec.md lines in the same commit; tick the task in tasks/todo.md.
 3. Write the PR description per .github/pull_request_template.md (build loop step 5): Intent opening with 3-5 plain lines, What changed, Risk (at least what `bun scripts/risk.ts` prints), Testing with the pasted check tail.
 4. Review once, by risk (step 6, with its MIT checklist): low = none; medium = one review with the code-review-and-quality skill (in this session or a read-only sub-agent) on `git diff origin/main...HEAD`, AGENTS.md Must never and the PR's Intent, plus the Spec pass; high = tell the advisor, who runs the pr-reviewer second-model review on your worktree, and if it touches auth, payments or writes to an outside system, also run /security-review once. Answer each finding "must-fix or overthinking" in one line, fix the must-fixes once, and paste the triage into the PR.
-5. Push, open a PR to main (don't merge), report the URL. The advisor verifies it with /verify-pr.
+5. Run `bun scripts/whoami.ts` (two `whoami: ok` lines; on FAIL stop and report it, never push as <owner>), then push, open a PR to main (don't merge), report the URL. The advisor verifies it with /verify-pr.
 ```
 
 Add when they apply:
