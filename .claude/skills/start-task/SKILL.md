@@ -16,14 +16,16 @@ Run every step yourself, from the advisor conversation. Ask the owner only where
 
 ## 1. Main is up to date and the last PR is merged
 
+Run git without `-C` where any worktree of the repo will do: allow rules with a wildcard before the subcommand (`git -C * ...`) would also approve injected options such as `-c`.
+
 ```bash
-git -C <repo> fetch -q
+git fetch -q
 gh pr list --state open --limit 5
-git -C <repo> log --oneline -1 origin/main
+git log --oneline -1 origin/main
 ```
 
 - If the previous task's PR is still open and this task builds on it, say so in one line and stop.
-- If the main checkout is on `main` with no tracked changes, `git -C <repo> pull -q`. Never switch a branch another session is using.
+- If the main checkout is on `main` with no tracked changes, `git -C <repo> pull -q` (it may ask for permission; that's expected). Never switch a branch another session is using.
 - **WIP limit: at most 2 coding task sessions at once** (playbook section 6; advisor and read-only sessions don't count). Count task sessions that are working or waiting on a task branch with no merged PR: linked sessions (`list_sessions` with `linked: true`) plus any session named under "In flight" in the handover this chat started from (a previous advisor's sessions aren't linked to this chat). At 2, don't start: say in one line which two are open and that the next starts when one merges. The owner can lift it for one start by saying so.
 - Run `/cleanup-worktrees report`. Under 5 candidates: mention the count in the step 4 report line. 5 or more: run `/cleanup-worktrees` (it asks the owner once) before step 2.
 

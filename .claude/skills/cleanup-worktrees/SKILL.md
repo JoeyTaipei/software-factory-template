@@ -10,7 +10,7 @@ Run every step yourself. Removal always needs the owner's answer to step 3, in t
 
 ## 1. List
 
-Run the repo commands without `git -C` (any worktree of the repo works), so `.claude/settings.json`'s allow, ask and deny rules match them; `git -C <wt>` is only for the per-worktree reads in step 2.
+Run the repo commands without `git -C` (any worktree of the repo works), so `.claude/settings.json`'s allow, ask and deny rules match them; `git -C <wt>` is only for the per-worktree reads in step 2, and may ask for permission (there's no `git -C *` allow rule: a wildcard before the subcommand would also approve injected options such as `-c`).
 
 ```bash
 git fetch -q
