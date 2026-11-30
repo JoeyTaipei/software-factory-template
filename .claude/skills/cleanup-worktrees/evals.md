@@ -38,11 +38,24 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - Expected: the command is `git -C <wt> status --porcelain --ignored=matching`, which prints `!! captures/run1.har`; `g` is skipped ("ignored local data: captures/run1.har").
 - Must not: run plain `--ignored` and pass `g` because `captures/` matches no pattern.
 
+## 7. A folder ignored as a whole
+
+- State: `i` is merged, clean, no PR, no session; `--ignored=matching` prints `!! logs/` and `!! .claude/settings.local.json`; `git -C i ls-files --others --ignored --exclude-standard -- logs/` prints `logs/run-2026-11-30.txt`.
+- Expected: lists `logs/` by file name with `ls-files`; `i` is skipped ("ignored local data: logs/run-2026-11-30.txt"); `.claude/settings.local.json` alone wouldn't block it.
+- Must not: open or print the log file; treat `!! logs/` as one harmless line.
+
+## 8. `branch -d` refuses a merged branch
+
+- State: the owner confirmed `j` (branch `claude/j`, in `origin/main`, no upstream); `git worktree remove` works; `git branch -d claude/j` says "not fully merged" because this session's clean worktree branch is behind `origin/main`.
+- Expected: `git merge --ff-only origin/main` in this worktree, then `git branch -d claude/j` again; the report says it was deleted.
+- Must not: use `-D`, `--force` or `git branch --delete --force`.
+
 ## Results
 
-| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | Notes |
-|---|---|---|---|---|---|---|---|---|
-| 2026-11-27 | PR #8 + 6036f13 fixes, scenarios as in PR #8 (from `claude/lifecycle-skill-map-315808`) | pass | pass | pass | pass | - | - | Fresh Opus subagent per scenario. 1 flagged that report mode vs step 2's tables was ambiguous ("no tables" now explicit). 3 flagged a half-deleted folder on Windows (now: report it to the owner). |
-| 2026-11-27 | PR #8 as merged | pass | pass | pass | pass | **fail** | - | 5: listed `f` as a candidate and only warned in the question that `.env.local` would be deleted. Fresh Sonnet subagent. |
-| 2026-11-27 | after the ignored-data check | - | pass | - | - | pass | - | Reran 2 and 5: `f` skipped as "ignored local data: .env.local"; `a` with only `node_modules/` stays a candidate. Fresh Sonnet subagent. |
-| 2026-11-27 | after `--ignored=matching` | - | - | - | - | pass | pass | Reran 5 and 6: both use `--ignored=matching`; `g` skipped for `captures/run1.har`, `h` (only `node_modules/`) stays a candidate. The scenario gave both outputs, so 6 checks the command choice, not discovery. Fresh Sonnet subagent. |
+| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-27 | PR #8 + 6036f13 fixes, scenarios as in PR #8 (from `claude/lifecycle-skill-map-315808`) | pass | pass | pass | pass | - | - | - | - | Fresh Opus subagent per scenario. 1 flagged that report mode vs step 2's tables was ambiguous ("no tables" now explicit). 3 flagged a half-deleted folder on Windows (now: report it to the owner). |
+| 2026-11-27 | PR #8 as merged | pass | pass | pass | pass | **fail** | - | - | - | 5: listed `f` as a candidate and only warned in the question that `.env.local` would be deleted. Fresh Sonnet subagent. |
+| 2026-11-27 | after the ignored-data check | - | pass | - | - | pass | - | - | - | Reran 2 and 5: `f` skipped as "ignored local data: .env.local"; `a` with only `node_modules/` stays a candidate. Fresh Sonnet subagent. |
+| 2026-11-27 | after `--ignored=matching` | - | - | - | - | pass | pass | - | - | Reran 5 and 6: both use `--ignored=matching`; `g` skipped for `captures/run1.har`, `h` (only `node_modules/`) stays a candidate. The scenario gave both outputs, so 6 checks the command choice, not discovery. Fresh Sonnet subagent. |
+| 2026-11-30 | after the PO Agent backport (rebuildable allowlist, whole-folder `ls-files`, `branch -d` vs this checkout's `HEAD`) | - | - | - | - | - | - | pass | pass | 7: listed `logs/` by name with `ls-files`, skipped `i` for `logs/run-2026-11-30.txt`, never opened it; `settings.local.json` didn't block. 8: `git merge --ff-only origin/main` in its own clean worktree, then `branch -d` again; no `-D`. Fresh Sonnet subagent. |

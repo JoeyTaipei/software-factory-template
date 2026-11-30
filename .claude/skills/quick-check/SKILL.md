@@ -41,7 +41,7 @@ No changed code file: say so in one line and stop.
 bun run check --quick <test paths>
 ```
 
-It runs repo data, lint and typecheck on the whole repo, then `bun test` on only those paths, and ends with `check: all passed` or `check: failed at <step>`.
+It runs repo data, lint and typecheck on the whole repo, then `bun test` on only those paths, and ends with `check: all passed` or `check: failed at <step>`. It keeps the full check's settings for the tests it runs (`bunfig.toml`, the same `bun test`), and leaves out only the version check, the other tests and the build; those run in `bun run check`.
 
 ## 4. Report
 

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { gitVerdict, isAgentSession, verdict } from "./whoami"
+import { emptyConfigValues, gitVerdict, isAgentSession, verdict } from "./whoami"
 
 test.each([
   [{ CLAUDECODE: "1" }, true],
@@ -84,6 +84,22 @@ test.each([
     false,
   ],
   ["no author ident", { helpers: ["", GH_HELPER], author: null }, false],
+  // git asks the helpers in order and takes the first answer, so the owner's manager before gh wins.
+  [
+    "the gh helper with no reset before it",
+    { helpers: ["manager", GH_HELPER], author: "acme-bot <1+acme-bot@users.noreply.github.com> 1 +0000" },
+    false,
+  ],
+  [
+    "another helper between the reset and gh",
+    { helpers: ["", "manager", GH_HELPER], author: "acme-bot <1+acme-bot@users.noreply.github.com> 1 +0000" },
+    false,
+  ],
+  [
+    "gh as the only helper",
+    { helpers: [GH_HELPER], author: "acme-bot <1+acme-bot@users.noreply.github.com> 1 +0000" },
+    true,
+  ],
 ])("gitVerdict in an agent session with %s passes = %p", (_label, git, ok) => {
   expect(gitVerdict({ ...git, login: "acme-bot" }, true).ok).toBe(ok)
 })
@@ -104,4 +120,76 @@ test("gitVerdict failure names what is wrong", () => {
 
 test("gitVerdict outside an agent session only reports", () => {
   expect(gitVerdict({ helpers: ["manager"], author: null, login: "owner" }, false).ok).toBe(true)
+})
+
+// An empty environment variable can be lost on the way into a hook's child process on Windows:
+// PO Agent's Python pre-commit (30 Nov 2026) ran git without GIT_CONFIG_VALUE_0="" and failed
+// with "missing config value", so every agent commit failed there.
+test.each([
+  [{ GIT_CONFIG_COUNT: "2", GIT_CONFIG_VALUE_0: "", GIT_CONFIG_VALUE_1: GH_HELPER }, ["GIT_CONFIG_VALUE_0"]],
+  [{ GIT_CONFIG_COUNT: "2", GIT_CONFIG_VALUE_0: "a", GIT_CONFIG_VALUE_1: "" }, ["GIT_CONFIG_VALUE_1"]],
+  [{ GIT_CONFIG_COUNT: "1", GIT_CONFIG_VALUE_0: "a" }, []],
+  [{ GIT_CONFIG_COUNT: "1", GIT_CONFIG_VALUE_0: "a", GIT_CONFIG_VALUE_1: "" }, []],
+  [{ GIT_CONFIG_VALUE_0: "" }, []],
+  [{}, []],
+])("emptyConfigValues(%p) = %p", (vars, expected) => {
+  expect(emptyConfigValues(vars)).toEqual(expected)
+})
+
+const BOT_AUTHOR = "acme-bot <1+acme-bot@users.noreply.github.com> 1 +0000"
+
+test("gitVerdict in an agent session fails on an empty GIT_CONFIG value and names the fix", () => {
+  const v = gitVerdict(
+    { helpers: ["", GH_HELPER], author: BOT_AUTHOR, login: "acme-bot", emptyConfigValues: ["GIT_CONFIG_VALUE_0"] },
+    true,
+  )
+  expect(v.ok).toBe(false)
+  expect(v.message).toContain("GIT_CONFIG_VALUE_0")
+  expect(v.message).toContain("GIT_CONFIG_GLOBAL")
+})
+
+test("gitVerdict in an agent session passes with no empty GIT_CONFIG value", () => {
+  const v = gitVerdict({ helpers: ["", GH_HELPER], author: BOT_AUTHOR, login: "acme-bot", emptyConfigValues: [] }, true)
+  expect(v.ok).toBe(true)
+})
+
+test.each([
+  ["spaces inside the address", "acme-bot <1+acme-bot    @users.noreply.github.com> 1 +0000", false],
+  ["a tab inside the address", "acme-bot <1+acme-bot\t@users.noreply.github.com> 1 +0000", false],
+  ["an empty address", "acme-bot <> 1 +0000", false],
+  ["a clean address", BOT_AUTHOR, true],
+])("gitVerdict in an agent session with %s passes = %p", (_label, author, ok) => {
+  const v = gitVerdict({ helpers: [GH_HELPER], author, login: "acme-bot" }, true)
+  expect(v.ok).toBe(ok)
+  if (!ok) expect(v.message).toContain("email")
+})
+
+test("gitVerdict outside an agent session ignores empty values and a bad email", () => {
+  const git = {
+    helpers: ["manager"],
+    author: "owner <o  @x> 1 +0000",
+    login: "owner",
+    emptyConfigValues: ["GIT_CONFIG_VALUE_0"],
+  }
+  expect(gitVerdict(git, false).ok).toBe(true)
+})
+
+// `git remote get-url --push origin` applies insteadOf: an SSH URL pushes with the owner's key and a
+// username in the URL asks the helper for that user, neither of which the helper check can see.
+test.each([
+  ["https://github.com/acme/app.git", true],
+  ["https://acme@github.com/acme/app.git", false],
+  ["git@github.com:acme/app.git", false],
+  ["ssh://git@github.com/acme/app.git", false],
+  ["https://gitlab.com/acme/app.git", false],
+  [null, false],
+])("gitVerdict in an agent session with push URL %p passes = %p", (pushUrl, ok) => {
+  const v = gitVerdict({ helpers: [GH_HELPER], author: BOT_AUTHOR, login: "acme-bot", pushUrl }, true)
+  expect(v.ok).toBe(ok)
+  if (!ok) expect(v.message).toContain("push URL")
+})
+
+test("gitVerdict outside an agent session ignores the push URL", () => {
+  const git = { helpers: ["manager"], author: "owner <o@x> 1 +0000", login: "owner", pushUrl: "git@github.com:o/r.git" }
+  expect(gitVerdict(git, false).ok).toBe(true)
 })
