@@ -57,7 +57,7 @@ Tests: the fewest that pin the acceptance criteria and Must-never points; no moc
 
 Reports: <owner's language> (code and repo text stay English); open with a one-line recap in plain words, ask one question at a time, end with the next action.
 
-Don't stop early: end a turn only with the PR open or with exactly what blocks you (a choice that is <owner>'s, a protected file, a step you can't fix). No "want me to...?" endings and no summary that announces a next step instead of doing it. Background commands and sub-agents must finish before you call anything done.
+Don't stop early: keep the workflow steps below as your task list, and end a turn only with the PR open, with the high-risk review request in step 4, or with exactly what blocks you (a choice that is <owner>'s, a protected file, a step you can't fix). A report's "next action" is the reader's (the answer you need, the review, /verify-pr), never your own next step: do that instead of announcing it. No "want me to...?" endings. Background commands and sub-agents must finish before you call anything done.
 
 Workflow (agent-workflow-playbook.md, build loop):
 1. Write the failing tests, show they fail for the expected reason, commit them as test:, and carry on (no review stop). Stop and ask only for a behaviour choice that is <owner>'s, with your recommendation. Use /quick-check while coding.
@@ -83,7 +83,7 @@ One line to the owner: the task, the session link `[title](#<session id>)`, and 
 
 ## When the session reports
 
-- **A report with open items and no blocker named** (an early stop, playbook section 7, "Prompting Opus 5.5"): `SendMessage` the open items and "continue, or say what blocks you". After two or three such nudges on one task, tell the owner instead.
+- **A report with open items and no blocker named** (an early stop, playbook section 7, "Prompting Opus 5.5"; a high-risk review request is not one, see below): `SendMessage` the open items and "continue, or say what blocks you". After two or three such nudges on one task, tell the owner instead.
 - **A choice for the owner:** bring it to them in plain words, one question, with your recommendation. Relay the answer with `SendMessage`, quoting the owner's words.
 - **High risk:** launch the `pr-reviewer` agent on the task's worktree (playbook appendix); send its findings to the task session for triage.
 - **PR:** run `/verify-pr <n>`.
