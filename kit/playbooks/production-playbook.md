@@ -366,8 +366,9 @@ async function pingHealthchecks(): Promise<void> {
 
 0. 先跑 `/agent-skills:ship`（owner 自己打；model 用 `shipping-and-launch` skill）做 go/no-go：對照 `docs/spec.md` 的 Goals 和 plan 的 Checkpoint 列 checklist、rollback 步驟、第一次 run 要看什麼。no-go 就停，不寫 summary。
 1. 列出上次 tag 之後 merge 的每個 PR：`git log --merges --oneline production..origin/main`。
-2. 每個 PR 一行：**還沒證明的部分**（例如某個 client 的 integration seam 沒跑、只在 test site 跑過）。
-3. Owner 讀完這份 summary 才移動 tag；先記下舊的 SHA（`git rev-parse production`）。Rollback：`git tag -f production <舊 SHA> && git push -f origin production`（只有 owner 做）。
+2. 每個 PR 一行：PR body 寫的 **Risk 等級**（`/verify-pr` 當時查過它不低於 `risk.ts` 算的；merge 之後就沒辦法重算了），以及**還沒證明的部分**（例如某個 client 的 integration seam 沒跑、只在 test site 跑過）。high risk 的 PR 再加上：它的安全建立在哪一個事實上、證明到哪一級，以及它的 must-fix triage。Owner 就是在這裡看到 Claude 自己 merge 的 high-risk 改動。summary 寫在 chat 裡，不 commit。
+3. **概念檔（teach-back）**：每份 summary 同時把 high-risk PR 背後的軟體概念寫成一個檔案，放在 git-ignored 的 `learning/`，給 owner 讀，不考試。它不擋 tag：owner 自己決定現在移，還是讀完某個 PR 的 diff 再移。（PO Agent，2026-11-25 / 11-27 決策）
+4. Owner 讀完這份 summary 才移動 tag；先記下舊的 SHA（`git rev-parse production`）。Rollback：`git tag -f production <舊 SHA> && git push -f origin production`（只有 owner 做）。
 
 ---
 
