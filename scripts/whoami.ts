@@ -34,12 +34,29 @@ export function verdict(id: Identity, agentSession: boolean): Verdict {
   }
 }
 
-export type GitIdentity = { helpers: string[]; author: string | null; login: string | null }
+export type GitIdentity = {
+  helpers: string[]
+  author: string | null
+  login: string | null
+  /** Names of `GIT_CONFIG_VALUE_<n>` variables set to "" (see emptyConfigValues). */
+  emptyConfigValues?: string[]
+}
 
 const GH_HELPER = "!gh auth git-credential"
 
+/** The `GIT_CONFIG_VALUE_<n>` (n below `GIT_CONFIG_COUNT`) set to the empty string. An empty
+ * variable can be lost on the way into a git hook's child process on Windows, whose git then
+ * fails with "missing config value" (PO Agent's pre-commit, 30 Nov 2026). */
+export function emptyConfigValues(vars: Record<string, string | undefined>): string[] {
+  const count = Number.parseInt(vars.GIT_CONFIG_COUNT ?? "", 10)
+  if (!Number.isInteger(count) || count < 1) return []
+  const names = Array.from({ length: count }, (_, n) => `GIT_CONFIG_VALUE_${n}`)
+  return names.filter((name) => vars[name] === "")
+}
+
 /** In an agent session, `git push` must get its credential from `gh` (the last credential.helper
- * wins after an empty reset) and commits must be authored by the same login `gh` acts as. */
+ * wins after an empty reset), commits must be authored by the same login `gh` acts as with a
+ * well-formed email, and no `GIT_CONFIG_VALUE_<n>` may be empty. */
 export function gitVerdict(git: GitIdentity, agentSession: boolean): Verdict {
   const helper = git.helpers.at(-1) ?? "none"
   const who = `git uses credential helper "${helper}", author ${git.author?.replace(/ \d+ [+-]\d{4}$/, "") ?? "unknown"}`
@@ -48,6 +65,15 @@ export function gitVerdict(git: GitIdentity, agentSession: boolean): Verdict {
   if (helper !== GH_HELPER) problems.push(`the credential helper must be "${GH_HELPER}"`)
   if (!git.login || !git.author?.toLowerCase().includes(git.login.toLowerCase()))
     problems.push(`the commit author must name the gh login (${git.login ?? "unknown"})`)
+  const email = git.author?.match(/<([^>]*)>/)?.[1]
+  if (git.author && (!email || /\s/.test(email)))
+    problems.push("the author email must be one address with no spaces (check user.email)")
+  const empty = git.emptyConfigValues ?? []
+  if (empty.length)
+    problems.push(
+      `${empty.join(", ")} is empty, which a hook's child process on Windows can lose; ` +
+        "move the git settings into a file named by GIT_CONFIG_GLOBAL",
+    )
   if (!problems.length) return { ok: true, message: `whoami: ok, ${who}` }
   return {
     ok: false,
@@ -77,6 +103,7 @@ if (import.meta.main) {
         helpers: (run(["git", "config", "--get-all", "credential.helper"]) ?? "").split(/\r?\n/).filter(Boolean),
         author: run(["git", "var", "GIT_AUTHOR_IDENT"]),
         login: id.login,
+        emptyConfigValues: emptyConfigValues(process.env),
       },
       agent,
     ),
