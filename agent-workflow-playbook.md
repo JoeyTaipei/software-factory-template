@@ -191,6 +191,16 @@ You talk to one conversation only (the advisor). It opens task sessions, relays 
 - **Don't clear**: in the middle of a task, while waiting for tests to confirm.
 - **Start a new advisor conversation**: when a big goal is done; when the conversation has been compacted once or is more than a day old; or when it starts asking again about decided things or mixes up PR numbers. Before switching, type `/handover` (merged, in progress, next task, waiting on your decision) and paste its block into the new conversation. The old advisor then messages every task session it started the new advisor's id, so their reports go to one place, and is archived; it merges nothing after the handover.
 
+### Prompting Opus 5.5 in briefs and skills
+
+Briefs, skills and agent prompts follow Anthropic's [Opus 5.5 prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5). The parts that change how this loop is written:
+
+- **A text-only end of turn is a report, not completion** ([unattended agentic runs](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#unattended-agentic-runs)). A session keeps its steps in a checklist (its task list). When it reports with items open and no blocker named, the advisor replies with the open items and "continue, or say what blocks you". At most two or three such nudges per task; after that, the owner looks at it.
+- **Background work must finish first**: while a background command (`bun run check`) or a sub-agent (`pr-reviewer`) is still running, the task isn't done. Wait for its result before reporting done.
+- **Name the stops in the brief.** Unwanted: a summary that announces the next step instead of taking it, an offer to continue ("want me to…?"), a list of decisions none of which blocks the work, stopping because the turn got long or a milestone was reached. Wanted: only a choice that is the owner's (an ask-first point, a behaviour choice, a protected file, anything irreversible). A status note goes with the next tool call, not instead of it.
+- **Effort, not prompt text, sets how much it thinks** ([calibrate effort](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#calibrate-effort)). Opus 5.5 defaults to `medium` (Opus 5: `high`). Use `xhigh` or `max` only where a measured run shows a gain (e.g. a skill's `evals.md`, checklist in section 9). To make it think less, lower the effort; don't write "think less".
+- **Drop thinking instructions** ([thinking in chat prompts](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#thinking-instructions-in-chat-system-prompts), [prompts written for thinking disabled](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#prompts-written-for-thinking-disabled)): no "think carefully" or "think hard" lines, no "don't think" rules (thinking is always on; `thinking: disabled` is rejected), and no request to write the reasoning into the reply (it can be refused as reasoning extraction). A short explanation of an answer, a finding's walked-through trace, or a summary of what was done is still fine.
+
 ## 8. How deep review goes
 
 - **Push review effort up the pyramid**: the codebase itself is the memory; a rule written as lint costs no tokens on the next PR, while a rule kept in a reviewer's head costs them every time.
@@ -297,6 +307,7 @@ The coding session then triages each finding as "must-fix or overthinking" (step
 
 ## References
 
+- Anthropic, [Prompting Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5) (early stops, background work, effort, thinking instructions), read on 2026-11-30.
 - PO Agent `docs/workflow.md` (build loop, appendix C) and `docs/factory-handbook.md` (sections 1, 3, 4, 8, 11), read on 2026-11-20.
 - Lauren Tan, "All Code Is Slop (Except Mine)" ([video](https://www.youtube.com/watch?v=O_zcc6Xl12g)), workshop Q&A, YC Lightcone "The Rise Of AI Coworkers" ([video](https://www.youtube.com/watch?v=y1-9yeYLJUo)), Stanford CS146S Software Factory lecture.
 - Review and testing rules: David Ondrej (second-model review, harm × likelihood, must-fix triage, test budget), Kun Chen (one orchestrator conversation, review depth by risk, risk and testing evidence in the PR), Brendan O'Leary (research, plan, implement; context hygiene), Jason Ku (probing questions before coding, report format, instruction drift).
