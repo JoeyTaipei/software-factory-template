@@ -40,6 +40,8 @@ export type GitIdentity = {
   login: string | null
   /** Names of `GIT_CONFIG_VALUE_<n>` variables set to "" (see emptyConfigValues). */
   emptyConfigValues?: string[]
+  /** `git remote get-url --push origin` (insteadOf applied); null when it can't be read. */
+  pushUrl?: string | null
 }
 
 const GH_HELPER = "!gh auth git-credential"
@@ -54,15 +56,24 @@ export function emptyConfigValues(vars: Record<string, string | undefined>): str
   return names.filter((name) => vars[name] === "")
 }
 
-/** In an agent session, `git push` must get its credential from `gh` (the last credential.helper
- * wins after an empty reset), commits must be authored by the same login `gh` acts as with a
- * well-formed email, and no `GIT_CONFIG_VALUE_<n>` may be empty. */
+/** In an agent session, `git push` must get its credential from `gh` alone (git asks the helpers
+ * in order and takes the first answer, and an empty value clears the ones before it, so `gh` must
+ * be the only helper after the last empty one), commits must be authored by the same login `gh`
+ * acts as with a well-formed email, no `GIT_CONFIG_VALUE_<n>` may be empty, and the push URL must
+ * be plain HTTPS to github.com (an SSH URL uses the owner's key; a username in it asks the helper
+ * for that user). */
 export function gitVerdict(git: GitIdentity, agentSession: boolean): Verdict {
-  const helper = git.helpers.at(-1) ?? "none"
+  const active = git.helpers.slice(git.helpers.lastIndexOf("") + 1)
+  const helper = active.length ? active.join(", ") : "none"
   const who = `git uses credential helper "${helper}", author ${git.author?.replace(/ \d+ [+-]\d{4}$/, "") ?? "unknown"}`
   if (!agentSession) return { ok: true, message: `whoami: ${who}` }
   const problems: string[] = []
-  if (helper !== GH_HELPER) problems.push(`the credential helper must be "${GH_HELPER}"`)
+  if (active.length !== 1 || active[0] !== GH_HELPER)
+    problems.push(`the only credential helper after an empty reset must be "${GH_HELPER}"`)
+  if (git.pushUrl !== undefined && !/^https:\/\/github\.com\//.test(git.pushUrl ?? ""))
+    problems.push(
+      `the push URL must be https://github.com/<owner>/<repo>.git with no username (it is ${git.pushUrl ?? "unreadable"})`,
+    )
   if (!git.login || !git.author?.toLowerCase().includes(git.login.toLowerCase()))
     problems.push(`the commit author must name the gh login (${git.login ?? "unknown"})`)
   const email = git.author?.match(/<([^>]*)>/)?.[1]
@@ -100,10 +111,12 @@ if (import.meta.main) {
     verdict(id, agent),
     gitVerdict(
       {
-        helpers: (run(["git", "config", "--get-all", "credential.helper"]) ?? "").split(/\r?\n/).filter(Boolean),
+        // Keep the empty lines: each is a reset, and gitVerdict reads what follows the last one.
+        helpers: (run(["git", "config", "--get-all", "credential.helper"]) ?? "").split(/\r?\n/),
         author: run(["git", "var", "GIT_AUTHOR_IDENT"]),
         login: id.login,
         emptyConfigValues: emptyConfigValues(process.env),
+        pushUrl: run(["git", "remote", "get-url", "--push", "origin"]),
       },
       agent,
     ),
