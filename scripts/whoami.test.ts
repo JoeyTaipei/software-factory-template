@@ -149,6 +149,11 @@ test.each([
 })
 
 test("gitVerdict outside an agent session ignores empty values and a bad email", () => {
-  const git = { helpers: ["manager"], author: "owner <o  @x> 1 +0000", login: "owner", emptyConfigValues: ["GIT_CONFIG_VALUE_0"] }
+  const git = {
+    helpers: ["manager"],
+    author: "owner <o  @x> 1 +0000",
+    login: "owner",
+    emptyConfigValues: ["GIT_CONFIG_VALUE_0"],
+  }
   expect(gitVerdict(git, false).ok).toBe(true)
 })
