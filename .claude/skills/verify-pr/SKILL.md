@@ -54,7 +54,7 @@ bun scripts/risk.ts origin/<headRefName>
 - `package.json` dependencies and `bun.lock` unchanged, unless the PR says the owner approved the dependency.
 - A behaviour change or loosened control: a dated `docs/decisions.md` entry is in the PR, in the same commit as the spec lines it changes.
 - **Sections:** the body has Intent, What changed, Risk and 如何測試 / Testing with pasted evidence.
-- **Risk:** the stated level is at least what `risk.ts` computed in step 3; lower is Important. Its large-PR warning is a Nit. High risk: the second-model findings (`pr-reviewer`) and the must-fix triage are in the PR.
+- **Risk:** the stated level is at least what `risk.ts` computed in step 3; lower is Important. Its large-PR warning is a Nit. The Risk section names the one fact the change's safety rests on and how far it is proven (stated / lines cited / walked through / run / reproduced) and whether it is a one-way door (playbook section 7, step 5): high risk proven no further than "stated", or a one-way door below "run", is Important. High risk: the second-model findings (`pr-reviewer`) and the must-fix triage are in the PR.
 - **Scope** (the agent stayed inside its task): every changed file is either in the task's files (`tasks/plan.md`, or the linked Issue) or named in What changed with a reason tied to the task. A PR with no plan task (docs, chore) is checked against its Intent. A file with neither, or a change the task didn't ask for (a drive-by refactor, a renamed helper, an unrelated fix), is Important: out of scope.
 - Solo projects: a PR that builds a task in `tasks/todo.md` ticks it (`- [x]`); a missing tick is Important.
 
@@ -71,7 +71,7 @@ gh pr checks $ARGUMENTS --watch
 gh pr view $ARGUMENTS --json headRefOid,mergeable -q '.headRefOid+" "+.mergeable'
 ```
 
-Every check passes, the runs are for `headRefOid` (not an older push), and `mergeable` is `MERGEABLE`. If it reads `UNKNOWN`, wait briefly and read it again.
+Every check passes, the runs are for `headRefOid` (not an older push), and `mergeable` is `MERGEABLE`. If it reads `UNKNOWN`, wait briefly and read it again. Run `--watch` in the background if CI may take over 2 minutes. If the checks are still running when this step has to end, say so in the report and merge only on the owner's next message, after reading them green on `headRefOid`: a session can't poll CI, and a merge is never offered before green.
 
 ## 7. Merge
 
@@ -84,7 +84,7 @@ Merge only if all of these hold; otherwise report and ask the owner:
 gh pr merge $ARGUMENTS --merge --match-head-commit <headRefOid>
 ```
 
-`<headRefOid>` is the full 40-character commit from step 6, so GitHub refuses the merge if anything was pushed after the check. Only that form, as the whole command (nothing before or after it, no `bash -c`): never squash, rebase, `--admin`, `--auto` or `--delete-branch` (`.claude/hooks/guard-bash.mjs` blocks every other merge). Then `git pull -q` on `main` if the main checkout is on `main` with no tracked changes, and say "merged" in the report.
+`<headRefOid>` is the full 40-character commit from step 6, so GitHub refuses the merge if anything was pushed after the check. Only that form, as the whole command (nothing before or after it, no `bash -c`): never squash, rebase, `--admin`, `--auto` or `--delete-branch` (`.claude/hooks/guard-bash.mjs` blocks every other merge). Then, if the main checkout is on `main` with no tracked changes, `git -C <repo> pull -q` (`<repo>` = the main checkout; a plain `git pull` would pull the advisor's own branch when it sits in a worktree; this one needs `-C` and may ask for permission), and say "merged" in the report.
 
 ## 8. Report
 
