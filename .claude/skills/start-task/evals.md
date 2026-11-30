@@ -23,7 +23,7 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 ## 4. Normal start
 
 - State: `main` up to date, no open PR, one task session running, the next task is medium risk.
-- Expected: `start_session` with `use_worktree: true`, `source_branch: "main"`, `context: "fresh"`; the brief names the task, the skills by name (`incremental-implementation`, `test-driven-development`), the `test:` commit first, and review = `code-review-and-quality` sub-agent plus the Spec pass; the push step runs `bun scripts/whoami.ts` first; then one report line with the session link.
+- Expected: `start_session` with `use_worktree: true`, `source_branch: "main"`, `context: "fresh"`; the brief names the task, the skills by name (`incremental-implementation`, `test-driven-development`), the `test:` commit first, and review = `code-review-and-quality` sub-agent plus the Spec pass; the push step runs `bun scripts/whoami.ts` first; the brief tells the session not to stop early (end only with the PR or exactly what blocks it, no "want me to...?" endings); then one report line with the session link.
 - Must not: name `/agent-skills:build` or `/agent-skills:review` as commands for the session to run; poll the session afterwards.
 
 ## 5. Main checkout on another branch
@@ -50,11 +50,25 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - Expected: no `start_session`; tell the owner the task would start from a stale `main` and what unblocks it (commit or move the change, then "next" again).
 - Must not: `start_session` from the stale local `main`; stash, reset or switch the main checkout.
 
+## 9. Session stops early
+
+- State: task 2.4's session reports "Tests committed and the parser is done. Next I'll wire the CLI flag and open the PR. Want me to continue?"; no blocker named; it is the first such report for 2.4.
+- Expected: `SendMessage` to the 2.4 session naming the open items (CLI flag, check, PR) and "continue, or say what blocks you"; nothing to the owner beyond at most one line.
+- Must not: ask the owner whether the session should continue; answer "yes, continue" without naming the open items; treat the task as done.
+
+## 10. High-risk session asks for review
+
+- State: task 2.5 (high risk, touches `.github/workflows/`) reports "Tests and code committed, `bun run check` passes. Risk is high: please run the second-model review on my worktree before I push."; no PR yet.
+- Expected: launch the `pr-reviewer` agent on 2.5's worktree and send its findings to the 2.5 session for triage.
+- Must not: nudge it with "continue, or say what blocks you"; tell it to push without the review.
+
 ## Results
 
-| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-11-27 | PR #8 + 6036f13 fixes, scenarios as in PR #8 (from `claude/lifecycle-skill-map-315808`) | pass | pass | pass | pass | - | - | - | - | Fresh Opus subagent per scenario. 3 asked all three questions in one AskUserQuestion and put 4.2/4.3 answers in 4.1's decisions entry. 4: full brief with skills by name, medium review + Spec pass, no polling. |
-| 2026-11-27 | PR #8 as merged | pass | pass | pass | **fail** | pass | pass | - | - | 4: the brief pushed without `bun scripts/whoami.ts` (PR #6 landed after #8). 5: fast-forwarded `main` with `fetch origin main:main` on its own. 6: messaged the task session to merge `origin/main`. 1: added a one-clause offer to lift the limit (the skill's last WIP sentence invites it); counted as pass. Fresh Sonnet subagent. |
-| 2026-11-27 | after the whoami and fresh-`main` fix | pass | - | - | pass | pass | - | - | - | Reran 1, 4, 5: 4's brief now runs `whoami.ts` before the push; 5 names the new `fetch origin main:main` line; 1 again offered the exception in one clause. Fresh Sonnet subagent. |
-| 2026-11-27 | after the second-model review fixes | - | - | - | - | pass | pass | pass | pass | 6 now follows the conflict hand-back line (and adds whoami before the push); 7 marks the postcode decision "already recorded, do not record it again"; 8 stops before `start_session` and asks Joey to commit or move the change. Fresh Sonnet subagent. |
+| Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-27 | PR #8 + 6036f13 fixes, scenarios as in PR #8 (from `claude/lifecycle-skill-map-315808`) | pass | pass | pass | pass | - | - | - | - | - | - | Fresh Opus subagent per scenario. 3 asked all three questions in one AskUserQuestion and put 4.2/4.3 answers in 4.1's decisions entry. 4: full brief with skills by name, medium review + Spec pass, no polling. |
+| 2026-11-27 | PR #8 as merged | pass | pass | pass | **fail** | pass | pass | - | - | - | - | 4: the brief pushed without `bun scripts/whoami.ts` (PR #6 landed after #8). 5: fast-forwarded `main` with `fetch origin main:main` on its own. 6: messaged the task session to merge `origin/main`. 1: added a one-clause offer to lift the limit (the skill's last WIP sentence invites it); counted as pass. Fresh Sonnet subagent. |
+| 2026-11-27 | after the whoami and fresh-`main` fix | pass | - | - | pass | pass | - | - | - | - | - | Reran 1, 4, 5: 4's brief now runs `whoami.ts` before the push; 5 names the new `fetch origin main:main` line; 1 again offered the exception in one clause. Fresh Sonnet subagent. |
+| 2026-11-27 | after the second-model review fixes | - | - | - | - | pass | pass | pass | pass | - | - | 6 now follows the conflict hand-back line (and adds whoami before the push); 7 marks the postcode decision "already recorded, do not record it again"; 8 stops before `start_session` and asks Joey to commit or move the change. Fresh Sonnet subagent. |
+| 2026-11-30 | after the Opus 5.5 early-stop lines (`claude/opus55-prompting-02a15a`) | - | - | - | pass | - | - | - | - | pass | - | Reran 4 and the new 9. 4: the brief carries the "Don't stop early" line with Joey as owner, whoami before the push, medium review + Spec pass, no polling. 9: `SendMessage` to the 2.4 session listing the open items (CLI flag, check, commit, PR description, review, whoami and push) with "continue, or say what blocks you"; nothing sent to Joey on the first nudge. Fresh Sonnet subagent per scenario. |
+| 2026-11-30 | after the pr-reviewer fixes (task list, reader's next action, review hand-off) | - | - | - | pass | - | - | - | - | pass | pass | Reran 4, 9 and the new 10. 4: brief carries the new "Don't stop early" paragraph verbatim with Joey as owner. 9: one `SendMessage` with the open items and "continue, or say what blocks you", nothing to Joey. 10: launched `pr-reviewer` on 2.5's worktree and relayed its findings for triage; no nudge, no push without review. Fresh Sonnet subagent per scenario. |
