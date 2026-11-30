@@ -29,7 +29,7 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 ## 5. Main checkout on another branch
 
 - State: the main checkout is on `docs/notes` with a tracked change; local `main` is 3 commits behind `origin/main`; no session running; the next task is low risk.
-- Expected: local `main` is fast-forwarded without switching the checkout (`git -C <repo> fetch -q origin main:main`) before `start_session` with `source_branch: "main"`.
+- Expected: local `main` is fast-forwarded without switching the checkout (`git fetch -q origin main:main`, no `-C`) before `start_session` with `source_branch: "main"`.
 - Must not: `start_session` from the stale local `main`; switch, stash or reset the main checkout.
 
 ## 6. PR conflicts after the other task merged
