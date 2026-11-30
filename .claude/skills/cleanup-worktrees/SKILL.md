@@ -47,7 +47,7 @@ git worktree remove <wt>
 git branch -d <branch>
 ```
 
-Never `--force`, `-f`, `-D` or `rm -rf` (`.claude/settings.json` denies them). On a failure (a Windows file lock, `branch -d` refuses), report the error line and move on; don't retry with force. `git branch -d` compares with the branch's upstream, or with this checkout's `HEAD` when it has none, so it can refuse ("not fully merged") a branch step 2 proved is in `origin/main` when this checkout is behind: fast-forward this checkout's own branch (`git merge --ff-only origin/main`, only if it is clean and no other session uses it) and run `branch -d` again; otherwise report it. A failed remove on Windows can leave the folder half deleted, so a later run skips it as not clean: report that to the owner and leave it to them. Remote branches are left alone.
+Never `--force`, `-f`, `-D` or `rm -rf` (`.claude/settings.json` denies them). On a failure (a Windows file lock, `branch -d` refuses), report the error line and move on; don't retry with force. `git branch -d` compares with the branch's upstream, or with this checkout's `HEAD` when it has none (or its upstream is gone), so it can refuse ("not fully merged") a branch step 2 proved is in `origin/main` when this checkout is behind: fast-forward this checkout's own branch (`git merge --ff-only origin/main`, only if it is clean, no other session uses it, and, in the main checkout, only when it is on `main`) and run `branch -d` again. If the fast-forward is refused (this branch has commits of its own) or isn't allowed, report it. A failed remove on Windows can leave the folder half deleted, so a later run skips it as not clean: report that to the owner and leave it to them. Remote branches are left alone.
 
 Then:
 
