@@ -2,7 +2,7 @@
 - Copy to the new repo as tasks/plan.md when <owner> types `/agent-skills:plan`; the plan fills it from docs/spec.md and docs/decisions.md.
 - Before <owner> approves it, challenge the key decisions once in a fresh context with `agent-workflow-playbook.md`'s doubt review (agent-skills:doubt-driven-development); record what changed under "Decisions from the doubt review".
 - Approval freezes it: after that, a behaviour change needs a dated docs/decisions.md entry plus the docs/spec.md lines and this file, in the same commit.
-- One task = one session, one branch, one PR. Each task names its Files: `/verify-pr`'s scope check compares the PR's diff against them.
+- One task = one session, one branch, one PR. Each task names its Files, each path in backticks (a path ending in `/` is the whole folder): `/verify-pr`'s scope check (`bun scripts/scope-check.ts --task <N>`) compares the PR's diff against them, and `/start-task` won't run two tasks whose Files overlap.
 - tasks/todo.md is the live checklist: one `- [ ] <N> <title>` line per task, in plan order; tick it there in the task's PR, not here.
 - Keep history out: no "Built" paragraph per task; git and docs/decisions.md hold what happened.
 Delete sections that don't apply; keep the headings that do in this order. -->
