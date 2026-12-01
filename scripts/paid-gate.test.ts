@@ -8,7 +8,7 @@
 //   another gate's variables never count
 // spendMeter(capUsd).add(costUsd): running total below the cap | exactly at the cap | over the cap | bad cost
 import { expect, test } from "bun:test"
-import { estimateText, paidGate, spendMeter, type PaidGateEnv } from "./paid-gate"
+import { estimateText, paidGate, spendMeter, type PaidGateEnv, type PaidGateRefusal } from "./paid-gate"
 
 const gate = (estimateUsd: number, env: PaidGateEnv) => paidGate({ name: "OPENAI_EVAL", estimateUsd, env })
 
@@ -77,7 +77,7 @@ test.each(["$1.24", "1.245", "abc", "-1.24", "1,24", "1.24usd"])("covers: malfor
   expect(r.kind === "refused" && r.reason).toBe("confirm-mismatch")
 })
 
-test.each([
+test.each<[string, string | undefined, PaidGateRefusal]>([
   ["missing", undefined, "no-cap"],
   ["empty", "", "no-cap"],
   ["malformed", "five", "bad-cap"],
