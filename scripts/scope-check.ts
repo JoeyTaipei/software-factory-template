@@ -57,7 +57,9 @@ export function allowedPathsBlock(body: string): string[] | null {
   const start = lines.findIndex((line) => /^\s*(?:\*\*)?allowed paths(?::\*\*|\*\*:|:)/i.test(line))
   if (start === -1) return null
   const paths = backticked(lines[start] ?? "")
-  for (const line of lines.slice(start + 1)) {
+  let first = start + 1
+  while (first < lines.length && !lines[first]?.trim()) first++
+  for (const line of lines.slice(first)) {
     const item = /^\s*[-*]\s+(.+)$/.exec(line)?.[1]
     if (!item) break
     const inner = backticked(item)
@@ -66,10 +68,17 @@ export function allowedPathsBlock(body: string): string[] | null {
   return paths
 }
 
-/** The changed files (either separator) that match neither `allowed` nor ALWAYS_ALLOWED, in order. */
+/**
+ * The changed files (either separator) that match neither `allowed` nor ALWAYS_ALLOWED, in order.
+ * `[` and `]` are literal (a Next.js route like `[id]`), never a glob class: both sides swap them for
+ * inert characters before matching.
+ */
 export function outOfScope(changed: string[], allowed: string[]): string[] {
-  const globs = [...allowed, ...ALWAYS_ALLOWED].map((glob) => new Bun.Glob(glob))
-  return changed.map((file) => file.replaceAll("\\", "/")).filter((file) => !globs.some((glob) => glob.match(file)))
+  const literalBrackets = (p: string) => p.replaceAll("[", "\u0001").replaceAll("]", "\u0002")
+  const globs = [...allowed, ...ALWAYS_ALLOWED].map((glob) => new Bun.Glob(literalBrackets(glob)))
+  return changed
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => !globs.some((glob) => glob.match(literalBrackets(file))))
 }
 
 type Source = { kind: "task"; task: string } | { kind: "pr"; pr: string } | { kind: "body-file"; file: string }
@@ -147,12 +156,14 @@ export function main(argv: string[], cwd = process.cwd()): 0 | 1 | 2 {
     console.log(`scope-check: can't check: ${allowed}`)
     return 2
   }
-  const diff = run("git", ["diff", "--name-only", "--no-renames", `${args.base}...${args.head}`], cwd)
+  // --no-renames: a move lists both paths, so moving a file out of another task's area counts.
+  // -z: paths unquoted, so a non-ASCII name prints as itself.
+  const diff = run("git", ["diff", "--name-only", "--no-renames", "-z", `${args.base}...${args.head}`], cwd)
   if (!diff.ok) {
     console.log(`scope-check: can't check: git diff failed (${diff.err})`)
     return 2
   }
-  const changed = diff.out.split("\n").filter((line) => line.trim())
+  const changed = diff.out.split("\0").filter(Boolean)
   console.log(`scope-check: allowed (${allowed.from}, plus ${ALWAYS_ALLOWED.join(", ")}): ${allowed.paths.join(", ")}`)
   const outside = outOfScope(changed, allowed.paths)
   outside.forEach((file) => console.log(`scope-check: outside: ${file}`))

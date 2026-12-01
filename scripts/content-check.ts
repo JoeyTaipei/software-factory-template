@@ -1,7 +1,7 @@
 // The content check: `bun scripts/content-check.ts` (`bun run check` runs it once wired in).
 // Reads every tracked file (`git ls-files`) and fails on:
 //   - placeholder text left in a shipped file: [CLIENT], [DATE], TBD, lorem
-//   - a secret env-var name (*_SECRET*, *_API_KEY, *_TOKEN, *SERVICE_ROLE*, *_PASSWORD, *_PRIVATE_KEY)
+//   - a secret env-var name (*_SECRET*, *SERVICE_ROLE*, or ending _API_KEY, _PRIVATE_KEY, _TOKEN, _PASSWORD)
 //     in code outside the server-only folders, where it could ship to a browser
 // Prints `content-check: <file>:<line>: <reason>` per problem and never the matched name or any
 // value from the line, so the output is safe to paste into a PR. What it skips (exempt paths,
@@ -34,22 +34,24 @@ const PLACEHOLDERS: { label: string; pattern: RegExp }[] = [
 ]
 
 // An upper-case env-var name with at least one underscore; the labels say which part made it secret.
+// SECRET and SERVICE_ROLE count anywhere in the name (STRIPE_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY);
+// the others only at the end, so constants like MIN_PASSWORD_LENGTH or OAUTH_TOKEN_URL pass.
 const ENV_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g
-const SECRET_PARTS: { label: string; part: string }[] = [
-  { label: "*_SECRET*", part: "_SECRET_" },
-  { label: "*_API_KEY", part: "_API_KEY_" },
-  { label: "*_PRIVATE_KEY", part: "_PRIVATE_KEY_" },
-  { label: "*_TOKEN", part: "_TOKEN_" },
-  { label: "*_PASSWORD", part: "_PASSWORD_" },
-  { label: "*SERVICE_ROLE*", part: "_SERVICE_ROLE_" },
+const SECRET_PARTS: { label: string; pattern: RegExp }[] = [
+  { label: "*_SECRET*", pattern: /(?:^|_)SECRET(?:_|$)/ },
+  { label: "*_API_KEY", pattern: /(?:^|_)API_KEY$/ },
+  { label: "*_PRIVATE_KEY", pattern: /(?:^|_)PRIVATE_KEY$/ },
+  { label: "*_TOKEN", pattern: /_TOKEN$/ },
+  { label: "*_PASSWORD", pattern: /_PASSWORD$/ },
+  { label: "*SERVICE_ROLE*", pattern: /(?:^|_)SERVICE_ROLE(?:_|$)/ },
 ]
 
 const matchesAny = (globs: string[], file: string) => globs.some((glob) => new Bun.Glob(glob).match(file))
 
-/** The secret pattern a name matches (its label), or null. Wraps the name in "_" so a part can sit at either end. */
+/** The secret pattern a name matches (its label), or null. */
 function secretLabel(name: string, publicNames: string[]): string | null {
   if (publicNames.includes(name)) return null
-  return SECRET_PARTS.find(({ part }) => `_${name}_`.includes(part))?.label ?? null
+  return SECRET_PARTS.find(({ pattern }) => pattern.test(name))?.label ?? null
 }
 
 /**
