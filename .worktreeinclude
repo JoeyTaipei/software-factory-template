@@ -1,0 +1,4 @@
+# Git-ignored files Claude Code copies from the main checkout into each new worktree it creates
+# (.gitignore syntax; only files that are also git-ignored are copied). See agent-workflow-playbook.md,
+# "Local env files in worktrees". Keep it to local config: never private/, logs/ or client data.
+.env.local

@@ -38,7 +38,8 @@ The hooks and permissions in .claude/ bind Claude Code only; for any other agent
 4. Edit `.claude/` except `.claude/skills/` (not `skills/verify-pr/`) (enforced for Claude Code: `protect-paths.mjs`; for others: `protected-paths` covers hooks and settings). <Owner> changes hooks and settings by hand.
 5. Edit a test or expected result to make it pass. An intended behaviour change changes it in its own `test:` commit with its `docs/decisions.md` entry (checked by `/verify-pr` step 2).
 6. Act on GitHub as <owner>: `gh`, `git push` and commits run as the agent account `<owner>-bot` (write access, never Admin or Maintain), never with <owner>'s token (enforced: the `main` ruleset, bypass list <owner> only, which needs GitHub Pro/Team on a private repo, else review only; checked by `bun scripts/whoami.ts` before pushing or merging; setup: `agent-workflow-playbook.md` section 4, Agent identity).
-7. <Project rule, with what enforces it, e.g. "Call the payment API outside `src/payments/client.ts` (enforced: lint rule X)".>
+7. Make a paid API call (LLM, SMS, maps, any metered API) that skips `scripts/paid-gate.ts`, or set a `<NAME>_CONFIRM_USD` before <owner> says yes in chat to that exact printed amount, or save one in a file (enforced: the gate refuses unless the confirm equals its estimate and the estimate is at most `<NAME>_MAX_USD`; going through the gate and the yes: review only; `agent-workflow-playbook.md` section 12).
+8. <Project rule, with what enforces it, e.g. "Call the payment API outside `src/payments/client.ts` (enforced: lint rule X)".>
 
 <!-- Verification as numbered, checkable steps. -->
 ## Done means

@@ -41,6 +41,8 @@ All in the Template repo (https://github.com/JoeyTaipei/software-factory-templat
 | `.claude/skills/verify-pr`, `quick-check`, `.claude/agents/pr-reviewer.md` | Verify and merge a PR; fast inner-loop check; second-model review for high risk |
 | `src/server.ts`, `src/server.test.ts` | Minimal `/health` server and 2 tests so CI has something real to run |
 | `.gitignore`, `.env.example` | Ignore `node_modules dist coverage .env`; document env vars with fake values |
+| `.worktreeinclude`, `scripts/worktreeinclude.test.ts` | Claude Code copies the main checkout's git-ignored `.env.local` into each new worktree; the test keeps the list to ignored files (playbook section 4, Local env files in worktrees) |
+| `scripts/paid-gate.ts`, `scripts/paid-gate.test.ts` | No paid API call until the owner says yes to the printed estimate (`<NAME>_CONFIRM_USD`) under a cap (`<NAME>_MAX_USD`); `templates/AGENTS.md` Must never 7, playbook section 12 |
 
 ## Workflow
 

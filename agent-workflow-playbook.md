@@ -118,6 +118,19 @@ Without it, the agent runs `gh` and `git push` with the owner's token: GitHub re
 
 **What this does not stop:** the owner's own credentials stay on the same Windows account (credential store, the default `gh` config). The separate config stops mistakes and keeps the record honest; it is not a wall against an agent that goes looking. A hard boundary means running agents where the owner's credentials don't exist (a dev container or another OS user).
 
+### Local env files in worktrees (`.worktreeinclude`)
+
+A worktree is a fresh checkout, so it has no `.env.local`. The repo-root `.worktreeinclude` (`.gitignore` syntax) lists `.env.local`, and Claude Code copies it from the main checkout into each worktree it creates. From the [Claude Code worktrees docs](https://code.claude.com/docs/en/worktrees#copy-gitignored-files-into-worktrees) (read 2026-12-01): "Only files that match a pattern and are also gitignored are copied, so tracked files are never duplicated", and "This applies to every worktree Claude Code creates with git: `--worktree` worktrees, subagent worktrees, and parallel sessions in the desktop app."
+
+What it means for "never commit `.env*`" (`templates/AGENTS.md`, Must never 3): the rule and the repo-data check don't change, but every worktree now holds a real `.env.local`, not only the main checkout.
+
+- The copy is git-ignored in the worktree too (`.gitignore`: `.env.*`), and `bun run check` and the pre-commit hook still refuse any tracked `.env*` except `.env.example`. `scripts/worktreeinclude.test.ts` fails if `.worktreeinclude` lists a file that isn't ignored, or anything besides `.env.local`.
+- The agent never reads or edits it; the app does (Bun loads `.env.local` itself). `protect-paths.mjs` blocks edits to any `.env*`. For reads, a `./` rule like `Read(./.env.*)` resolves against the session's own folder ([permissions docs](https://code.claude.com/docs/en/permissions): `./path` is "Path relative to current directory"), so it doesn't cover another worktree's copy or the main checkout's read by absolute path. The deny that does is `Read(//**/.env)` and `Read(//**/.env.*)` ("any `.env` anywhere on the filesystem"); it also covers Grep, Glob and Bash file commands such as `cat` that name the file, but not a script that opens the file itself. Until a project's `.claude/settings.json` has it (the owner adds it), reading another folder's `.env*` is review only.
+- List only local config there, never `private/`, `logs/`, `secrets/` or client data: each copy is one more place it lives.
+- The copy is made once, when the worktree is created. Change `.env.local` in the main checkout (the owner, by hand); an edit made in a worktree is lost when the worktree goes (the docs: ignored files "don't count, so you can lose them at exit"). `/cleanup-worktrees` treats a worktree's `.env.local` as rebuildable only when its hash matches the main checkout's copy; a differing copy still blocks removal.
+- Not copied for a worktree made with plain `git worktree add`, or when a `WorktreeCreate` hook replaces Claude Code's git step (copy it in the hook then).
+- Never put a `*_CONFIRM_USD` in it (section 12).
+
 ## 5. Where tasks come from: solo vs team projects
 
 | | Solo | Team |
@@ -293,7 +306,25 @@ Goal: the agent can bring the test environment back to a known state at any time
 
 **External systems that can't be reset** (a shared test site, a shared account): the agent can't reset someone else's system. Use the two items from section 9 instead: never run in parallel, and a cross-session lock; plus one more: each test creates and cleans up the data it uses (names with a unique prefix), and doesn't depend on state left behind by an earlier test. The first time such a test environment is used, write the owner's by-hand setup steps (how to create fresh test records, how to reset them) in `docs/test-environment.md`, and ask the system's admin for reusable test records where possible: an agent can't log in with the owner's password, so a step only the owner can do must be written down before the test data runs out.
 
-## 12. Next steps (not done yet; do them when they are really needed)
+## 12. Paid calls: estimate first, the owner says yes
+
+A convention for projects built from the Template (the Template's own check makes no paid calls). Code that calls a metered API (an LLM, SMS, maps, a paid data source) goes through `scripts/paid-gate.ts` before the first call:
+
+1. Estimate the run from its size (items × the provider's listed price per call, rounded up) and pass it to `paidGate({ name, estimateUsd, env: process.env })`. `name` is one UPPER_SNAKE_CASE name per paid job (`OPENAI_EVAL`, `SMS_REMINDERS`).
+2. Without the two variables below, the gate refuses and prints the estimate: `OPENAI_EVAL will cost about $1.24. Not run. After the owner says yes to $1.24, run again with OPENAI_EVAL_CONFIRM_USD=1.24 and OPENAI_EVAL_MAX_USD=<the owner's cap in USD>.`
+3. The agent asks the owner in chat: the printed amount and what the run is for. Only after a yes to that amount does it run again with both variables set on that one command (`OPENAI_EVAL_CONFIRM_USD=1.24 OPENAI_EVAL_MAX_USD=5 bun run eval`).
+4. During the run, `spendMeter(gate.maxUsd)` guards each call: `meter.allows(callEstimateUsd)` before it (no call that would take the total past the cap), `meter.add(realCostUsd)` after it (stop once the total passes the cap). A call that costs more than its own estimate can still overshoot by the difference, so estimate each call high.
+
+| Variable | Meaning | Who sets it, where |
+|---|---|---|
+| `<NAME>_CONFIRM_USD` | Must equal the printed estimate, to the cent (`1.2` = `1.20`) | The agent, after the owner's yes to that amount, on that one command line. Never in `.env*`, CI or a script |
+| `<NAME>_MAX_USD` | The most the run may spend: the gate refuses an estimate above it; the meter refuses a call whose estimate would pass it and stops once real spend passes it | The owner's figure; may live in `.env.local` |
+
+- **Why the confirm repeats the amount instead of saying yes**: a bigger run prints a new estimate, the old confirm no longer matches, so the owner sees every new amount. Bun loads `.env.local` by itself, so a confirm saved there would approve every later run of the same size.
+- **Tests**: code that calls the API is tested with a fake (section 9: fakes live in one place). A test that needs the real API is a paid run and goes through the gate. CI never sets a `*_CONFIRM_USD`, so a paid test in CI is refused, not billed.
+- **Enforced**: the gate refuses in code. That every paid call goes through it, and that the yes came from the owner, is review only (`templates/AGENTS.md`, Must never 7); a project that wants more asks the owner for a `guard-bash.mjs` rule.
+
+## 13. Next steps (not done yet; do them when they are really needed)
 
 Gaps found by comparing against the Software Factory lecture, ordered by how worthwhile they are:
 
@@ -310,7 +341,7 @@ The task session codes with Opus; the second review runs with Opus in a **brand-
 
 **How to run it**: the advisor launches the `pr-reviewer` sub-agent (`.claude/agents/pr-reviewer.md`: model `opus`, tools only Read, Grep, Glob, plus Bash that the prompt limits to `git diff` and `git log`, with `guard-bash` as the backstop; no Edit or Write), and gives it the task's worktree path and task number. It hands its findings back to the advisor, who passes them to the task session to triage.
 
-**Data rule**: the reviewer **reads only the task's worktree** (a worktree has only tracked files, so no `.env`, `private/`, `logs/`). Don't point it at the main checkout or at logs, and don't paste real data into the prompt.
+**Data rule**: the reviewer **reads only the task's worktree** (a worktree has tracked files plus the `.env.local` copy that `.worktreeinclude` makes, which the reviewer must not open, see section 4, "Local env files in worktrees"; no `private/`, `logs/`). Don't point it at the main checkout or at logs, and don't paste real data into the prompt.
 
 The coding session then triages each finding as "must-fix or overthinking" (step 6), and pastes the reviewer's list and the triage into the PR.
 
