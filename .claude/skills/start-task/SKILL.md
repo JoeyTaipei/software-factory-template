@@ -37,6 +37,7 @@ git log --oneline -1 origin/main
 - **Needs not met** (the task's **Needs** names an unmerged task or an unanswered decision): say which, and start that first or stop.
 - **Decision batch first** (build loop step 0): if this task has an ask-first point or an open behaviour choice not yet answered in `docs/decisions.md`, ask it now together with the same kind of question for the next two or three tasks (one AskUserQuestion, at most four questions, each with a recommendation). The answers go into the brief's "Decided already", and the task session records each as a dated `docs/decisions.md` entry in its PR; answers for later tasks also go in that entry, so they survive a handover, and a later brief marks them as already recorded. Never edit the main checkout yourself.
 - Read the task's section: Description, Needs, Acceptance, Files, Risk, Ask first.
+- **Same files as a running task** (no two sessions on the same files): its allowed paths are its Files (team: the Issue's files). If one overlaps a running task session's allowed paths (the same file, or one glob covers the other's path; the always-allowed `tasks/todo.md`, `docs/decisions.md`, `tasks/friction-log.md` don't count), don't start it: say which session holds them and that it starts when that one merges. A task with no Files: tell the owner it needs them first.
 
 ## 3. Start the session
 
@@ -48,6 +49,8 @@ git log --oneline -1 origin/main
 You're in your own git worktree on a new branch cut from up-to-date main. Follow CLAUDE.md and AGENTS.md exactly. You are the one session that owns this task: only you commit and open its PR.
 
 Task: <N> in tasks/plan.md (<title>), this one task only. Use the incremental-implementation and test-driven-development skills by name; AGENTS.md and the commit rule below win over them. Read its Acceptance, docs/spec.md <sections>, and the code it builds on: <files>.
+
+Allowed paths: <the task's Files, one path or glob each>, plus tasks/todo.md, docs/decisions.md and tasks/friction-log.md (always allowed). Another session may own other files, so change nothing else; a file the task really needs outside them gets a reason in the PR's What changed. /verify-pr runs `bun scripts/scope-check.ts --task <N>` on the PR. <Team (an Issue, no plan task): put the same list in an `Allowed paths:` block in the PR body; /verify-pr runs it with `--pr <n>`.>
 
 Key points: <3-6 lines from the task's Acceptance and any notes carried over from the previous PR's review>.
 
