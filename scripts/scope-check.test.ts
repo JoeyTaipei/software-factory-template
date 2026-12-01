@@ -2,14 +2,16 @@
 // - taskFiles(plan, task): task found with Files (inline backticked paths, a folder, a glob, a
 //   note after a path), found without Files (the next task's Files never leak in), not found,
 //   a longer number sharing a prefix (2.4 vs 2.40), "./" and "\" in a path.
-// - allowedPathsBlock(body): a list block, an inline block, a header with no items, no block.
+// - allowedPathsBlock(body): a list block, a list after a blank line, an inline block, a header
+//   with no items, no block.
 // - outOfScope(changed, allowed): exact file, "**" glob, "*" not crossing folders, the
 //   always-allowed files with an empty list, docs/spec.md not always allowed, "\" separators,
-//   order kept.
+//   a literal path with [brackets] (Next.js routes), order kept.
 // - main(argv, cwd) in a real git repo: in scope (0), out of scope (1, one line per path),
 //   the plan is read from the base so a branch can't widen its own Files, an Allowed paths block
 //   from a body file, and every "can't check" case (2): no source, two sources, unknown task,
-//   task without Files, body without a block.
+//   task without Files, body without a block. A move out of another task's area and a delete both
+//   count, and a non-ASCII path prints as itself.
 import { expect, spyOn, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
@@ -69,6 +71,10 @@ test("covers: an inline Allowed paths block, bold or not", () => {
   expect(allowedPathsBlock("allowed paths: `src/b.ts`\r\n")).toEqual(["src/b.ts"])
 })
 
+test("covers: a blank line between the header and the list", () => {
+  expect(allowedPathsBlock("Allowed paths:\n\n- `src/a.ts`\n- src/b/\n\nDone.\n")).toEqual(["src/a.ts", "src/b/**"])
+})
+
 test("covers: a header with no items gives [], no header gives null", () => {
   expect(allowedPathsBlock("Allowed paths:\n\nnothing here\n")).toEqual([])
   expect(allowedPathsBlock("## Intent\n\nNo block.\n")).toBeNull()
@@ -84,6 +90,12 @@ test("covers: the always-allowed files pass with an empty list; docs/spec.md doe
   expect(ALWAYS_ALLOWED).toEqual(["tasks/todo.md", "docs/decisions.md", "tasks/friction-log.md"])
   expect(outOfScope(["tasks/todo.md", "docs/decisions.md", "tasks/friction-log.md", "docs/spec.md"], [])).toEqual([
     "docs/spec.md",
+  ])
+})
+
+test("covers: a literal path with [brackets] matches itself", () => {
+  expect(outOfScope(["src/app/[id]/page.tsx", "src/app/i/page.tsx"], ["src/app/[id]/page.tsx"])).toEqual([
+    "src/app/i/page.tsx",
   ])
 })
 
@@ -193,5 +205,28 @@ test("covers: main exits 2 for a body with no Allowed paths block", () => {
     } finally {
       rmSync(bodyFile, { force: true })
     }
+  })
+})
+
+test("covers: a move out of another task's area, a delete and a non-ASCII path all count", () => {
+  withRepo((repo, logs) => {
+    git(repo, "switch", "-q", "main")
+    write(repo, "src/billing/rules.ts", "export const rate = 0.1\n".repeat(20))
+    write(repo, "src/old.ts", "export {}\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "more base")
+    git(repo, "switch", "-q", "-C", "task")
+    git(repo, "mv", "src/billing/rules.ts", "src/a.ts")
+    git(repo, "rm", "-q", "src/old.ts")
+    write(repo, "src/lib/café.ts", "export {}\n")
+    write(repo, "src/naïve.ts", "export {}\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "feat: move")
+    expect(main(["--task", "1.1", "--base", "main"], repo)).toBe(1)
+    expect(outside(logs)).toEqual([
+      "scope-check: outside: src/billing/rules.ts",
+      "scope-check: outside: src/naïve.ts",
+      "scope-check: outside: src/old.ts",
+    ])
   })
 })

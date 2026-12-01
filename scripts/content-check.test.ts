@@ -83,6 +83,11 @@ test.each([
   ["src/app/a.ts", "const api_token = 1", "lower case"],
   ["src/app/b.ts", "const TOKEN = 1; const SECRET = 2", "no underscore"],
   ["src/app/c.ts", "const MAX_TOKENS = 4096", "TOKENS is not TOKEN"],
+  ["src/app/d.ts", "const MIN_PASSWORD_LENGTH = 12", "PASSWORD not at the end"],
+  ["src/app/e.ts", 'const OAUTH_TOKEN_URL = "/oauth/token"', "TOKEN not at the end"],
+  ["src/app/f.ts", 'headers[API_KEY_HEADER] = "x"', "API_KEY not at the end"],
+  ["src/app/g.ts", "if (s.length > MAX_TOKEN_LENGTH) throw", "TOKEN not at the end"],
+  ["src/app/h.ts", "const GCP_PRIVATE_KEY_ID = 1", "PRIVATE_KEY not at the end"],
 ])("covers: %s with %p is not flagged (%s)", (file, line) => {
   expect(check(file, line)).toEqual([])
 })
