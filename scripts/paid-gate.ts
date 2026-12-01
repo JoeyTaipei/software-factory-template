@@ -6,7 +6,8 @@
 //   const gate = paidGate({ name: "OPENAI_EVAL", estimateUsd: items.length * 0.004, env: process.env })
 //   if (gate.kind === "refused") { console.log(gate.message); process.exit(1) }
 //   const meter = spendMeter(gate.maxUsd)
-//   for each call: const s = meter.add(actualCostUsd); if (s.kind === "stop") { console.log(s.message); break }
+//   for each call: if (!meter.allows(callEstimateUsd)) break; call it;
+//                  const s = meter.add(actualCostUsd); if (s.kind === "stop") { console.log(s.message); break }
 
 export type PaidGateEnv = Record<string, string | undefined>
 
@@ -88,17 +89,26 @@ export function paidGate(input: { name: string; estimateUsd: number; env: PaidGa
 }
 
 /**
- * A running total of what a run has really spent, checked against its cap after every paid call.
- * `add` returns "stop" once the total goes over the cap (and on any bad cost), and keeps
- * returning "stop" from then on.
+ * A running total of what a run has really spent, checked against its cap around every paid call.
+ * `allows(next)` (before a call): true only when the total plus that call's estimate stays at or
+ * under the cap; it changes nothing. `add(cost)` (after the call): adds its real cost; returns
+ * "stop" once the total goes over the cap (and on any bad cost), and keeps returning "stop" from
+ * then on. A call whose real cost beats its estimate can still overshoot by that difference.
  * Requires: capUsd is dollar text like "5" or "5.00" (pass the gate's `maxUsd`).
  */
-export function spendMeter(capUsd: string): { add: (costUsd: number) => SpendResult } {
+export function spendMeter(capUsd: string): {
+  allows: (nextCostUsd: number) => boolean
+  add: (costUsd: number) => SpendResult
+} {
   const cap = parseCents(capUsd)
   if (cap === null) throw new Error(`not a cap: ${JSON.stringify(capUsd)}`)
   let spentMicros = 0
   let stopped = false
   return {
+    allows(nextCostUsd) {
+      if (stopped || !Number.isFinite(nextCostUsd) || nextCostUsd < 0) return false
+      return Math.ceil((spentMicros + Math.round(nextCostUsd * 1e6)) / 1e4) <= cap
+    },
     add(costUsd) {
       if (stopped) return { kind: "stop", message: "paid-gate: already stopped at the cap" }
       if (!Number.isFinite(costUsd) || costUsd < 0) {
