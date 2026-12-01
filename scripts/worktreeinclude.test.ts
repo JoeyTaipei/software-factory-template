@@ -18,7 +18,7 @@ test("covers: .worktreeinclude lists exactly the allowed entries", () => {
   expect(entries()).toEqual([".env.local"])
 })
 
-test.each([".env.local"])("covers: %s is git-ignored, so it is copied and never committed", (entry) => {
+test.each(entries())("covers: %s is git-ignored, so it is copied and never committed", (entry) => {
   const r = Bun.spawnSync(["git", "check-ignore", "-q", "--no-index", entry], { cwd: root })
   expect(r.exitCode).toBe(0)
 })

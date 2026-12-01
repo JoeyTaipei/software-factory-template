@@ -7,6 +7,8 @@
 //   <NAME>_MAX_USD: missing | malformed | estimate below it | estimate exactly at it | estimate above it
 //   another gate's variables never count
 // spendMeter(capUsd).add(costUsd): running total below the cap | exactly at the cap | over the cap | bad cost
+// spendMeter(capUsd).allows(nextCostUsd), before the call is paid: total + next below | at | over the cap
+//   | bad next cost | after the meter stopped; it never changes the total
 import { expect, test } from "bun:test"
 import { estimateText, paidGate, spendMeter, type PaidGateEnv, type PaidGateRefusal } from "./paid-gate"
 
@@ -121,4 +123,24 @@ test("covers: spend meter allows up to the cap, stops past it, and keeps the run
 
 test.each([-0.01, Number.NaN])("covers: spend meter stops on a bad cost %p", (cost) => {
   expect(spendMeter("1.00").add(cost).kind).toBe("stop")
+})
+
+test("covers: allows() says no to a call that would take the total past the cap, before it is paid", () => {
+  const meter = spendMeter("5.00")
+  expect(meter.allows(3)).toBe(true)
+  expect(meter.add(3)).toEqual({ kind: "ok", spentUsd: "3.00" })
+  expect(meter.allows(2)).toBe(true)
+  expect(meter.allows(2.01)).toBe(false)
+  expect(meter.allows(3)).toBe(false)
+  expect(meter.add(2)).toEqual({ kind: "ok", spentUsd: "5.00" })
+})
+
+test.each([-0.01, Number.NaN, Number.POSITIVE_INFINITY])("covers: allows() says no to a bad next cost %p", (cost) => {
+  expect(spendMeter("5.00").allows(cost)).toBe(false)
+})
+
+test("covers: allows() says no after the meter stopped, even for a free call", () => {
+  const meter = spendMeter("1.00")
+  meter.add(1.5)
+  expect(meter.allows(0)).toBe(false)
 })
