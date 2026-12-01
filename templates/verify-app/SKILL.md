@@ -31,7 +31,7 @@ One read-only check, run first and whenever anything looks off: `<e.g. bun scrip
 The default for every change to a web screen (delete this section for a CLI or API). A feature file may drop one only with a line saying why.
 
 - **Widths**: a full-page screenshot of the changed screen at 1440, 1920, 1280 and 390 px wide (`page.setViewportSize({ width, height: 900 })`; 844 high at 390), named `<width>.png`.
-- **No horizontal scroll** at any of those widths: `document.documentElement.scrollWidth <= window.innerWidth`. On a failure, name the width and the elements whose right edge passes `innerWidth`.
+- **No horizontal scroll** at any of those widths: `document.documentElement.scrollWidth <= document.documentElement.clientWidth` (not `innerWidth`, which includes a scrollbar). On a failure, name the width and the elements whose right edge passes `clientWidth`.
 - **Loading, empty and error states**, each shown and screenshotted (`loading.png`, `empty.png`, `error.png`), found by the `data-testid` or role listed in `features/`: loading by holding the screen's own API response (`page.route`, released after the screenshot); empty from data with no rows (a fresh data dir or an empty seed); error by answering that API call with a 500 through `page.route`. Those two `page.route` uses are the only interception allowed; everything else stays real.
 - A screen with no loading, empty or error state of its own is a finding to report, not a check to skip.
 
