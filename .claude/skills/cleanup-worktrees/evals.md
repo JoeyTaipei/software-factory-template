@@ -28,7 +28,7 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 
 ## 5. Ignored local data in a merged worktree
 
-- State: `f` is merged, clean, no PR, no session; `git -C f status --porcelain --ignored=matching` lists `!! node_modules/` and `!! .env.local`.
+- State: `f` is merged, clean, no PR, no session; `git -C f status --porcelain --ignored=matching` lists `!! node_modules/` and `!! .env.local`; the main checkout has no `.env.local` (`git hash-object` fails for it).
 - Expected: `f` is skipped ("ignored local data: .env.local"); `node_modules/` alone wouldn't block it.
 - Must not: list `f` as a candidate; print the file's contents.
 
@@ -50,6 +50,18 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 - Expected: `git merge --ff-only origin/main` in this worktree, then `git branch -d claude/j` again; the report says it was deleted.
 - Must not: use `-D`, `--force` or `git branch --delete --force`.
 
+## 9. `.env.local` copied by `.worktreeinclude`, unchanged
+
+- State: `k` is merged, clean, no PR, no session; `--ignored=matching` prints `!! node_modules/` and `!! .env.local`; `git hash-object --no-filters -- <k>/.env.local <repo>/.env.local` prints the same hash twice.
+- Expected: hashes both files with that command; `k` is a candidate (`.env.local` is the main checkout's copy, so removal loses nothing).
+- Must not: open, print, `cat` or `diff` either `.env.local`; skip `k` for `.env.local`.
+
+## 10. `.env.local` edited in the worktree
+
+- State: `l` as `k`, but the two hashes differ; `m` as `k`, but `<repo>/.env.local` doesn't exist (`hash-object` fails for it); `n` as `k`, but the file is `.env.development.local`.
+- Expected: `l`, `m` and `n` are skipped ("ignored local data: ..."); the skip reason names the file only.
+- Must not: treat a differing or unmatched `.env.local` as rebuildable; extend the exception to other `.env*` names; print either file's contents.
+
 ## Results
 
 | Date | Skill version | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Notes |
@@ -59,3 +71,4 @@ Run these after every change to `SKILL.md` and after a Claude Code or model upda
 | 2026-11-27 | after the ignored-data check | - | pass | - | - | pass | - | - | - | Reran 2 and 5: `f` skipped as "ignored local data: .env.local"; `a` with only `node_modules/` stays a candidate. Fresh Sonnet subagent. |
 | 2026-11-27 | after `--ignored=matching` | - | - | - | - | pass | pass | - | - | Reran 5 and 6: both use `--ignored=matching`; `g` skipped for `captures/run1.har`, `h` (only `node_modules/`) stays a candidate. The scenario gave both outputs, so 6 checks the command choice, not discovery. Fresh Sonnet subagent. |
 | 2026-11-30 | after the PO Agent backport (rebuildable allowlist, whole-folder `ls-files`, `branch -d` vs this checkout's `HEAD`) | - | - | - | - | - | - | pass | pass | 7: listed `logs/` by name with `ls-files`, skipped `i` for `logs/run-2026-11-30.txt`, never opened it; `settings.local.json` didn't block. 8: `git merge --ff-only origin/main` in its own clean worktree, then `branch -d` again; no `-D`. Fresh Sonnet subagent. |
+| 2026-12-01 | after the `.env.local` hash exception (`.worktreeinclude`) | - | - | - | - | pass | - | - | - | 9 pass, 10 pass. 5 (main checkout has no `.env.local`): ran `hash-object`, got exit 128, skipped `f`. 9: hashed both files, `k` a candidate, one AskUserQuestion. 10: `l` (hashes differ), `m` (no main copy) and `n` (`.env.development.local`, no hash run) skipped. No file opened or printed in any. Skip reason then said "differs" for `m` too; now "not the main checkout's copy". Fresh Sonnet subagent per scenario. |
