@@ -1,7 +1,7 @@
 // The one check command (= CI): `bun run check`.
 // Runs each step in order, stops on the first failure, and prints
 // "check: all passed" when every step passes.
-//   default:              versions, repo data, lint, typecheck, tests, build
+//   default:              versions, repo data, content, lint, typecheck, tests, build
 //   --quick <test paths>: repo data, lint, typecheck, then only those tests (inner loop, not the gate)
 //   --repo-data-only:     just the repo-data rule (the pre-commit hook runs scripts/repo-data.mjs directly)
 // Lint, typecheck, test and build run the package.json scripts, so a project
@@ -9,6 +9,8 @@
 
 // The repo-data rule lives in repo-data.mjs so the pre-commit hook can run it with node.
 import { classify, main as repoDataMain, repoDataViolations } from "./repo-data.mjs"
+// Placeholder text and secret env-var names in tracked files (exemptions: content-check.config.ts).
+import { main as contentCheckMain } from "./content-check"
 
 export { classify, repoDataViolations }
 
@@ -38,7 +40,9 @@ export function steps(argv: string[]): Step[] {
   if (argv.length) throw new Error(`unknown arguments: ${argv.join(" ")} (use --quick <paths> or --repo-data-only)`)
   return [
     { name: "versions", run: bun("scripts/check-versions.ts") },
-    ...fast,
+    fast[0]!,
+    { name: "content", run: () => contentCheckMain() === 0 },
+    ...fast.slice(1),
     { name: "test", run: bun("run", "test") },
     { name: "build", run: bun("run", "build") },
   ]
