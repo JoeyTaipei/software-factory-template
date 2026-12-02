@@ -47,7 +47,15 @@ test("lists one line per violation", () => {
 })
 
 test("modes pick their steps", () => {
-  expect(steps([]).map((s) => s.name)).toEqual(["versions", "repo data", "lint", "typecheck", "test", "build"])
+  expect(steps([]).map((s) => s.name)).toEqual([
+    "versions",
+    "repo data",
+    "content",
+    "lint",
+    "typecheck",
+    "test",
+    "build",
+  ])
   expect(steps(["--quick", "src/a.test.ts", "./scripts/b.test.ts"]).map((s) => s.name)).toEqual([
     "repo data",
     "lint",
