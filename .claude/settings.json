@@ -74,7 +74,9 @@
     "deny": [
       "PowerShell",
       "Read(./.env)",
+      "Read(//**/.env)",
       "Read(./.env.*)",
+      "Read(//**/.env.*)",
       "Read(./secrets/**)",
       "Bash(git config *)",
       "Bash(git -C * config *)",
