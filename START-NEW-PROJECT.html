@@ -90,6 +90,7 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <li><code>plan.md</code>：打 <code>/agent-skills:plan</code> 時複製成 <code>tasks\plan.md</code>（phase、每個任務的 Files／Acceptance／Needs／Risk）。用 <code>/start-task</code> 前先填好它 SKILL.md 開頭的 Per-project inputs。</li>
 <li><code>WORKING_AGREEMENT.md</code>：團隊約定和 Sprint 回顧表。一個人做用不到；有隊友時 <code>/team-process</code> 會把它複製到根目錄。</li>
 <li><code>interview-kit.md</code>、<code>traceability-template.md</code>、<code>property-test-template.ts</code>：<code>/requirements-elicitation</code>、<code>/property-testing</code>、<code>/mutation-testing</code> 用的範本。</li>
+<li><code>night-shift.md</code>：讓 Claude 晚上在雲端做一個排好的小任務、開好 PR 就停，不會合併（還只是設計，沒實際跑過）。留在原位，要開的時候再照它設定，見第 9 節。</li>
 <li><code>python\</code>：Python 專案的平行測試保護，第 8 節會用到。不是 Python 專案就拿掉：</li>
 </ul>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>Remove-Item -Recurse -Force templates\python</code></pre></div>
@@ -143,6 +144,7 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <li>PR：Intent、What changed、Risk（<code>bun scripts/risk.ts</code> 算的等級）、如何測試。高風險加 <code>pr-reviewer</code> 第二模型 review；碰到 auth、付款或對外部系統的寫入時，再加跑內建的 <code>/security-review</code>。</li>
 <li>重構：<code>/refactor-with-safety-net</code>（先手寫 1-2 個 mutant 確認測試抓得到）。</li>
 <li>每週：<code>bun scripts/metrics.ts</code> 看 cycle time 和每個 PR 你介入幾次。每個階段一次：<code>bun scripts/review-digest.ts</code> 列出在兩個以上 PR 重複出現的 review 意見，逐條決定要不要變成 check。</li>
+<li>夜班（選用）：<code>tasks\plan.md</code> 排了至少兩週的獨立小任務、<code>bun run check</code> 不靠外部系統就能證明改動、白天已有好幾個 PR 通過 <code>/verify-pr</code> 而且沒有重要問題、第 7 節的 repo 規則也開了，才照 <code>templates\night-shift.md</code> 打開。專案快收尾時不用開。</li>
 <li>同一個錯犯兩次：加 hook、測試或 skill 擋住；真的沒辦法才在 CLAUDE.md 加一行。</li>
 <li>學到通用的教訓：回頭更新 Template（在 Template 資料夾 commit），下一個專案就自動帶著。</li>
 </ul>

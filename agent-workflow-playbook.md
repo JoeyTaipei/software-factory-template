@@ -223,6 +223,14 @@ Briefs, skills and agent prompts follow Anthropic's [Opus 5.5 prompting guide](h
 - **Effort, not prompt text, sets how much it thinks** ([calibrate effort](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#calibrate-effort)). Opus 5.5 defaults to `medium` (Opus 5: `high`). Use `xhigh` or `max` only where a measured run shows a gain (e.g. a skill's `evals.md`, checklist in section 9). To make it think less, lower the effort; don't write "think less".
 - **Drop thinking instructions** ([thinking in chat prompts](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#thinking-instructions-in-chat-system-prompts), [prompts written for thinking disabled](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#prompts-written-for-thinking-disabled)): no "think carefully" or "think hard" lines, no "don't think" rules (thinking is always on; `thinking: disabled` is rejected), and no request to write the reasoning into the reply (it can be refused as reasoning extraction). A short explanation of an answer, a finding's walked-through trace, or a summary of what was done is still fine.
 
+### Night shift: queued tasks while the owner sleeps (optional)
+
+A Claude cloud scheduled task builds one small task from `tasks/night-queue.md` each night and stops when the PR is open with its evidence. It never merges: the advisor runs `/verify-pr` on it in the morning.
+
+- **Status:** a design, not yet run. The first run is watched.
+- **Worth it when** the plan holds at least two weeks of small, independent tasks that `bun run check` proves offline, and `/verify-pr` has passed several daytime PRs with nothing important found.
+- **Setup, who may queue what, the saved prompt and the rollout:** `templates/night-shift.md`.
+
 ## 8. How deep review goes
 
 - **Push review effort up the pyramid**: the codebase itself is the memory; a rule written as lint costs no tokens on the next PR, while a rule kept in a reviewer's head costs them every time.
