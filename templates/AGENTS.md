@@ -72,4 +72,5 @@ Do only what the task asks. An unrelated failure you notice: report it, don't fi
 - Building and running: `docs/spec.md` → Commands
 - What the product promises (types, operations, routes, boundaries): `docs/spec.md`; architecture and why: `docs/spec.md` → Architecture, `docs/decisions.md` (newest first)
 - How a task flows from plan to merge: `agent-workflow-playbook.md`
+- Letting Claude build queued tasks overnight (optional): `templates/night-shift.md` <delete if not used>
 - Current task: `tasks/plan.md`, `tasks/todo.md` (solo) or the linked Issue (team)
