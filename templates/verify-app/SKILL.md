@@ -1,9 +1,9 @@
 ---
-name: verify-<app>
+name: verify
 description: Drive <app> the way a user does and prove a change works - launch it from empty data, check it is healthy, drive one feature through its real <surface: web UI / CLI / API>, keep the evidence, clean up. Use before handing off any change that a user can see, or when a bug report names a screen or command.
 ---
 
-<!-- Template for a project-local skill. Copy this folder to the project's .claude/skills/verify-<app>/, replace every <...> with what the repo actually has (no placeholders left), and run it once end to end before handing it over (see "Proven" at the end).
+<!-- Template for a project-local skill. Copy this folder to the project's .claude/skills/verify/ and keep the name exactly "verify" (only then does Claude Code tell Claude to run it before each commit: https://code.claude.com/docs/en/skills#run-your-checks-before-each-commit), replace every <...> with what the repo actually has (no placeholders left), and run it once end to end before handing it over (see "Proven" at the end).
 Adapted from cursor/plugins@aaeb0ea pstack/skills/create-verification-skill and its feature-map example (MIT, (c) 2026 Lauren Tan, see LICENSE). Changes: Claude Code paths, Bun/Playwright defaults, the Template's data rules (no real client data, evidence outside the repo). -->
 
 # Verify <app>

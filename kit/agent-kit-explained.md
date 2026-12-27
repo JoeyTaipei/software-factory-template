@@ -53,6 +53,7 @@ flowchart TB
 | `templates/friction-log.md`（複製成 `tasks/friction-log.md`） | **Claude 寫**，**人**看 | 卡住或同一個錯犯第二次時記一行；之後照糾正階梯升級成 hook／測試 |
 | `templates/python/xdist_guard.py` | **人**（複製到 Python 專案） | 開 Python 專案、要平行跑測試時 |
 | `START-NEW-PROJECT.html` | **人** | 用 Template 開一個新專案時，從頭照著做 |
+| `kit/new-project-handbook.md` | **人**；第 6、7、8 節 **Claude** 也讀 | 設定新專案和它的 Claude Project 時；上傳到 Project 的 Context 後，Claude 在每個 thread 開始時讀 |
 | 這份教學 | **人** | 現在 |
 
 **一句話**：Claude 只被「強迫」讀一份短的 `CLAUDE.md`；其他規則要嘛是 Claude 需要時叫出來的 skill，要嘛根本不用讀，因為機器會擋。
