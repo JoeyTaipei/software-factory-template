@@ -121,6 +121,7 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <p>加完再跑一次 <code>git status</code>，不應該還有 untracked 的檔案。</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>git commit -m &quot;chore: start from Template&quot;</code></pre></div>
 <h2 id="s7">7. 放上 GitHub（新專案自己一個新 repo）</h2>
+<p>先打開 Template 的 <code>kit\new-project-handbook.md</code>：第 2 節說明設定的順序和原因，下面的指令會直接 push，所以要先做它的「掃整個歷史有沒有秘密和真實資料」；第 3、4 節是開 Claude Project 的步驟和可以貼上的文字。</p>
 <div class="code"><div class="bar"><span>powershell</span><button type="button" class="copy">Copy</button></div><pre><code>gh repo create my-new-app --private --source . --push</code></pre></div>
 <p>然後在 GitHub 網頁上（Claude 做不到）：</p>
 <ol>
