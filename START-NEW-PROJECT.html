@@ -60,7 +60,7 @@ code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-siz
 </nav>
 <blockquote>
 <p>照順序做。指令都是 Windows PowerShell 5（不用 <code>&amp;&amp;</code>），一行一行貼上執行。
-Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>），備份在 private repo <code>JoeyTaipei/software-factory-template</code>；新專案永遠開一個自己的新 repo，不是 fork 這一個。</p>
+Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>），備份在 <strong>public</strong> repo <code>JoeyTaipei/software-factory-template</code>：任何人都看得到，所以不能放任何私人的東西（例如客戶資料、密碼、金鑰）；新專案永遠開一個自己的新 repo，不是 fork 這一個。</p>
 </blockquote>
 <h2 id="s0">0. 先想清楚三件事（5 分鐘）</h2>
 <ol>
@@ -86,7 +86,7 @@ Template 本身在這台電腦（<code>C:\Users\JoeyWu\projects\Template</code>�
 <p><code>tasks\friction-log.md</code> 第一行的 <code>&lt;!-- Copy to ... --&gt;</code> 註解可以刪掉（第 4 步請 Claude 順手刪也行）。</p>
 <p><code>templates\</code> 裡其他的檔案留著：都是選用的範本，用到時才複製到該放的位置。</p>
 <ul>
-<li><code>verify-app\</code>：專案有使用者看得到的介面（網頁、CLI、API）時，複製成 <code>.claude\skills\verify-&lt;app&gt;\</code> 再填好（見 <code>agent-workflow-playbook.md</code>）。</li>
+<li><code>verify-app\</code>：專案有使用者看得到的介面（網頁、CLI、API）時，複製成 <code>.claude\skills\verify\</code> 再填好（見 <code>agent-workflow-playbook.md</code>）。名字要剛好是 <code>verify</code>，Claude Code 才會<a href="https://code.claude.com/docs/en/skills#run-your-checks-before-each-commit">叫 Claude 在每次 commit 前跑它</a>（只改文件或測試時除外）；換成別的名字就少了這道檢查，而且不會有提示。</li>
 <li><code>plan.md</code>：打 <code>/agent-skills:plan</code> 時複製成 <code>tasks\plan.md</code>（phase、每個任務的 Files／Acceptance／Needs／Risk）。用 <code>/start-task</code> 前先填好它 SKILL.md 開頭的 Per-project inputs。</li>
 <li><code>WORKING_AGREEMENT.md</code>：團隊約定和 Sprint 回顧表。一個人做用不到；有隊友時 <code>/team-process</code> 會把它複製到根目錄。</li>
 <li><code>interview-kit.md</code>、<code>traceability-template.md</code>、<code>property-test-template.ts</code>：<code>/requirements-elicitation</code>、<code>/property-testing</code>、<code>/mutation-testing</code> 用的範本。</li>
